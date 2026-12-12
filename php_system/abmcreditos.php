@@ -3802,16 +3802,13 @@ if($DeudaInteres<=0){
 }
 $TotalDeuda=$DeudaInteres+ $TotalSinInteres;
 $deuda=$deuda+$TotalDeuda;
-$DeudaInteres = ceil($DeudaInteres/1000)*1000;
 
 
 $TotalInteresApagar = $TotalInteresApagar + $DeudaInteres;
-$TotalInteresApagar = ceil($TotalInteresApagar/1000)*1000;
 $styleName=CargarStyleTable($styleName);
 $nueva_fecha = date("d-m-Y", strtotime($fechapago));
 
 
-$TotalDeuda = ceil($TotalDeuda/1000)*1000;
 $totalPagoInteres = ceil($totalPagoInteres/1000)*1000;
 
 // $DeudaInteres = ceil($DeudaInteres/1000)*1000;
@@ -3899,7 +3896,6 @@ $DatosImprimir = BuscarDetalleVentaCredito($cod_venta);
 	$TipoVentaClienteImprimir=$DatosImprimir[3];
 	$FechaClienteImprimir=$DatosImprimir[4];
 
-$deuda = ceil($deuda / 1000) * 1000;	
 
  mysqli_close($mysqli);    
 $informacion =array("1" => "exito","2" => $pagina,"12" => $paginaextracto,"3" =>number_format($totalPagado,'0',',','.') ,"4" =>number_format($deuda,'0',',','.'),"5" =>number_format($interes,'2',',','.'),"6" =>$dias, "7" =>number_format($TotalInteresApagar,'0',',','.')
