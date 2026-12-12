@@ -15,6 +15,7 @@ require_once __DIR__.'/estado_cuenta_venta.php';
 include("subir_foto_base64.php");
 // include("calcularInteresDirecto.php");
 include("classTable.php");
+require_once __DIR__ . '/venta_casamaric_segura.php';
 function verificar($operacion)
 {
 
@@ -40,43 +41,12 @@ function verificar($operacion)
 
 
 	if ($operacion == "nuevo" || $operacion == "editar") {
+        cm_venta_responder_seguro(function () use ($user, $operacion) {
+            return cm_venta_cabecera_guardar($user, $_POST, $operacion);
+        });
+    }
 
-
-		$cod_venta = $_POST['cod_venta'];
-		$cod_venta = utf8_decode($cod_venta);
-		$fecha_venta = $_POST['fecha_venta'];
-		$fecha_venta = utf8_decode($fecha_venta);
-		$cod_usuarioFK = $_POST['cod_usuarioFK'];
-		$cod_usuarioFK = utf8_decode($cod_usuarioFK);
-		$cod_clienteFK = $_POST['cod_clienteFK'];
-		$cod_clienteFK = utf8_decode($cod_clienteFK);
-		$num_factura = $_POST['num_factura'];
-		$num_factura = utf8_decode($num_factura);
-		$cod_cobradorFK = $_POST['cod_cobradorFK'];
-		$cod_cobradorFK = utf8_decode($cod_cobradorFK);
-		$TipoVenta = $_POST['TipoVenta'];
-		$TipoVenta = utf8_decode($TipoVenta);
-		$TipoPago = $_POST['TipoPago'];
-		$TipoPago = utf8_decode($TipoPago);
-		$vendedor1 = $_POST['vendedor1'];
-		$vendedor1 = utf8_decode($vendedor1);
-		$vendedor2 = $_POST['vendedor2'];
-		$vendedor2 = utf8_decode($vendedor2);
-		$comision = $_POST['comision'];
-		$comision = utf8_decode($comision);
-		$cod_local = $_POST['cod_local'];
-		$cod_local = utf8_decode($cod_local);
-		$idGaranteFk = $_POST['idGaranteFk'];
-		$idGaranteFk = utf8_decode($idGaranteFk);
-		$tipo_comprobante = $_POST['tipo_comprobante'];
-		$tipo_comprobante = utf8_decode($tipo_comprobante);
-		$puntoexpedicion = $_POST['puntoexpedicion'];
-		$puntoexpedicion = utf8_decode($puntoexpedicion);
-
-		abm($puntoexpedicion, $tipo_comprobante, $cod_venta, $fecha_venta, $cod_usuarioFK, $cod_clienteFK, $num_factura, $cod_cobradorFK, $TipoVenta, $TipoPago, $vendedor1, $vendedor2, $comision, $cod_local, $idGaranteFk, $operacion);
-	}
-
-	if ($operacion == "historialventa") {
+    if ($operacion == "historialventa") {
 		$fecha1 = $_POST['fecha1'];
 		$fecha1 = utf8_decode($fecha1);
 		$fecha2 = $_POST['fecha2'];
@@ -3201,79 +3171,6 @@ function obtenermesletrasesp($mes){
 
 
 
-function abm($puntoexpedicion, $tipo_comprobante, $cod_venta, $fecha_venta, $cod_usuarioFK, $cod_clienteFK, $num_factura, $cod_cobradorFK, $TipoVenta, $TipoPago, $vendedor1, $vendedor2, $comision, $cod_local, $idGaranteFk, $operacion)
-{
-
-
-	if ($fecha_venta == "" || $cod_usuarioFK == "" || $cod_clienteFK == "" || $cod_cobradorFK == "" || $comision == "") {
-		$informacion = array("1" => "camposvacio");
-		echo json_encode($informacion);
-		exit;
-	}
-
-	$mysqli = conectar_al_servidor();
-
-	if ($operacion == "nuevo") {
-
-		if ($num_factura == "") {
-			if ($tipo_comprobante == "FACTURA") {
-				$datos = buscarcodNroFactura($cod_local, $puntoexpedicion);
-				$num_factura = buscarnrofactura($datos[0], $datos[1]);
-				$codnrofactura = $datos[0];
-			} else {
-				$num_factura = buscarnroventab();
-				$puntoexpedicion = "";
-				$codnrofactura = "";
-			}
-		}
-
-		$consulta1 = "Insert into venta (idGaranteFk,fecha_venta,total_venta,cod_usuarioFK,cod_clienteFK,num_factura,cod_cobradorFK,TipoVenta,TipoPago,Vendedor1,Vendedor2,comision,cod_local,tipo_comprobante,puntoexpedicion,codnrofactura)
-values(?,?,'0',?,?,?,?,?,?,?,?,?,?,?,?,?)";
-		$stmt1 = $mysqli->prepare($consulta1);
-		$ss = 'sssssssssssssss';
-		$stmt1->bind_param($ss, $idGaranteFk, $fecha_venta, $cod_usuarioFK, $cod_clienteFK, $num_factura, $cod_cobradorFK, $TipoVenta, $TipoPago, $vendedor1, $vendedor2, $comision, $cod_local, $tipo_comprobante, $puntoexpedicion, $codnrofactura);
-	}
-
-
-	if ($operacion == "editar") {
-
-		if ($num_factura == "") {
-			if ($tipo_comprobante == "FACTURA") {
-				$datos = buscarcodNroFactura($cod_local, $puntoexpedicion);
-				$num_factura = buscarnrofactura($datos[0], $datos[1]);
-				$codnrofactura = $datos[0];
-			} else {
-				$num_factura = buscarnroventab();
-				$puntoexpedicion = "";
-				$codnrofactura = "";
-			}
-
-			$consulta1 = "Update venta set codnrofactura=?,idGaranteFk=?,fecha_venta=?,cod_usuarioFK=?,cod_clienteFK=?,num_factura=?,cod_cobradorFK=?,TipoVenta=?,TipoPago=?,Vendedor1=?,Vendedor2=?,comision=?,cod_local=?,tipo_comprobante=?,puntoexpedicion=? where cod_venta=?";
-			$stmt1 = $mysqli->prepare($consulta1);
-			$ss = 'ssssssssssssssss';
-			$stmt1->bind_param($ss, $codnrofactura, $idGaranteFk, $fecha_venta, $cod_usuarioFK, $cod_clienteFK, $num_factura, $cod_cobradorFK, $TipoVenta, $TipoPago, $vendedor1, $vendedor2, $comision, $cod_local, $tipo_comprobante, $puntoexpedicion, $cod_venta);
-		} else {
-
-			$consulta1 = "Update venta set idGaranteFk=?,fecha_venta=?,cod_usuarioFK=?,cod_clienteFK=?,num_factura=?,cod_cobradorFK=?,TipoVenta=?,TipoPago=?,Vendedor1=?,Vendedor2=?,comision=?,cod_local=?,tipo_comprobante=?,puntoexpedicion=? where cod_venta=?";
-			$stmt1 = $mysqli->prepare($consulta1);
-			$ss = 'sssssssssssssss';
-			$stmt1->bind_param($ss, $idGaranteFk, $fecha_venta, $cod_usuarioFK, $cod_clienteFK, $num_factura, $cod_cobradorFK, $TipoVenta, $TipoPago, $vendedor1, $vendedor2, $comision, $cod_local, $tipo_comprobante, $puntoexpedicion, $cod_venta);
-		}
-	}
-
-	if (!$stmt1->execute()) {
-		echo trigger_error('The query execution failed; MySQL said (' . $stmt->errno . ') ' . $stmt->error, E_USER_ERROR);
-		exit;
-	}
-	if ($operacion == "nuevo") {
-		$cod_venta = obtenerId($cod_clienteFK, $cod_usuarioFK, $num_factura, $cod_local);
-	}
-	mysqli_close($mysqli);
-	$informacion = array("1" => "exito", "2" => $cod_venta);
-	echo json_encode($informacion);
-	exit;
-}
-
 function actualizarnrofactura($cod_venta, $puntoexpedicion, $nrofactura)
 {
 
@@ -3587,39 +3484,6 @@ function eliminarpagos($cod_venta)
 	}
 	mysqli_close($mysqli);
 }
-function obtenerId($cod_clienteFK, $cod_usuarioFK, $num_factura, $cod_local)
-{
-	$mysqli = conectar_al_servidor();
-	$cod_venta = '';
-	$sql = "Select cod_venta from venta where cod_clienteFK='$cod_clienteFK' and cod_usuarioFK='$cod_usuarioFK' and num_factura='$num_factura' and cod_local='$cod_local' ";
-
-
-
-	$stmt = $mysqli->prepare($sql);
-
-
-	if (!$stmt->execute()) {
-		echo "Error";
-		exit;
-	}
-
-	$result = $stmt->get_result();
-	$valor = mysqli_num_rows($result);
-	$nroRegistro = $valor;
-
-	if ($valor > 0) {
-		while ($valor = mysqli_fetch_assoc($result)) {
-
-
-			$cod_venta = $valor['cod_venta'];
-	}
-	}
-
-	mysqli_close($mysqli);
-	return $cod_venta;
-}
-
-
 function condicionHistorialVentasPorUsuario($usuarioSolicitante)
 {
 	$usuarioSolicitante = (int) $usuarioSolicitante;

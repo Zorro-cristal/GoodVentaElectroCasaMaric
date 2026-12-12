@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/operacion_segura.php';
 
 
 function calcularintereses2($buscar,$fecha1,$fecha2,$filtro1,$filtro2,$filtro3,$actualizar)
@@ -340,7 +341,7 @@ $datos[14]=$tinteres;
 $datos[15]=$DiasAtrazo;
 $datos[16]=$SumadeudaInteres;
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 return $datos;
 }
 
@@ -374,7 +375,7 @@ exit;
 
 }
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 }
 function editarDiasAtrazadosdesdecalcularcredito($codCliente,$nroDias)
 {
@@ -387,7 +388,7 @@ if (!$stmt1->execute()) {
 echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
 exit;
 }
-	mysqli_close($mysqli);
+	cm_operacion_cerrar($mysqli);
 }
 function actualizardiasatrazadocredito($idcredito,$nroDias)
 {
@@ -401,7 +402,7 @@ echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.
 exit;
 }
 
-mysqli_close($mysqli);
+cm_operacion_cerrar($mysqli);
 	
 }
 

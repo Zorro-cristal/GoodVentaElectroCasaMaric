@@ -1,5 +1,6 @@
 <?php
 require("conexion.php");
+require_once __DIR__ . "/pago_movil_seguro.php";
 include('quitarseparadormiles.php');
 include("verificar_navegador.php");
 include("calcularintereses.php");
@@ -21,240 +22,22 @@ if($resp!="ok"){
 
 
 $informacion =array("1" => "UI");
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 
 
 
-if($operacion=="nuevo" )
-{
-
-
-$cod_creditoFK=$_POST['cod_creditoFK'];
-$cod_creditoFK = utf8_decode($cod_creditoFK);
-
-$codAperturaApp=$_POST['codAperturaApp'];
-$codAperturaApp = utf8_decode($codAperturaApp);
-
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-
-$Fecha=$_POST['Fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$cuotanro=$_POST['cuotanro'];
-$cuotanro = utf8_decode($cuotanro);
-
-$totalInteres=$_POST['totalInteres'];
-$totalInteres = quitarseparadormiles($totalInteres);
-
-$nrorecibo=$_POST['nrorecibo'];
-$nrorecibo = utf8_decode($nrorecibo);
-
-$idClienteCuenta=$_POST['idClienteCuenta'];
-$idClienteCuenta = utf8_decode($idClienteCuenta);
-
-$totalDeudaCuota=$_POST['totalDeudaCuota'];
-$totalDeudaCuota = quitarseparadormiles($totalDeudaCuota);
-
-$CargoAdministrativo=$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-
-$cod_cobradorFK=$user;
-$lot=$_POST['lot'];
-$lot = utf8_decode($lot);
-$lat=$_POST['lat'];
-$lat = utf8_decode($lat);
-
-
-$cod_tipoPagoFK=$_POST['cod_tipoPagoFK'];
-$cod_tipoPagoFK = utf8_decode($cod_tipoPagoFK);
-
-insertarpago($cod_tipoPagoFK,$codAperturaApp,$cod_creditoFK,$Monto,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$cuotanro,$nrorecibo,$lot,$lat,$idClienteCuenta,$operacion,$CargoAdministrativo);
-
+if (in_array($operacion, array("nuevo", "nuevo_tipo_pago", "cargarpago", "cargarpagotipo", "cargarpagooffline"), true)) {
+    $clave = isset($_POST["clave_operacion"]) ? $_POST["clave_operacion"] : null;
+    $firma = $_POST;
+    unset($firma["lat"], $firma["lot"]);
+    cm_operacion_responder(cm_operacion_atomica(function ($db) use ($operacion, $user) {
+        return cm_pago_movil_despachar($db, $operacion, $user, $_POST);
+    }, "pago_movil", $clave, $user, $firma));
 }
 
-if($operacion=="nuevo_tipo_pago" )
-{
-
-
-$cod_creditoFK=$_POST['cod_creditoFK'];
-$cod_creditoFK = utf8_decode($cod_creditoFK);
-
-$codAperturaApp=$_POST['codAperturaApp'];
-$codAperturaApp = utf8_decode($codAperturaApp);
-
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-
-$CargoAdministrativo=$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-
-$Fecha=$_POST['Fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$cuotanro=$_POST['cuotanro'];
-$cuotanro = utf8_decode($cuotanro);
-
-$totalInteres=$_POST['totalInteres'];
-$totalInteres = quitarseparadormiles($totalInteres);
-
-$nrorecibo=$_POST['nrorecibo'];
-$nrorecibo = utf8_decode($nrorecibo);
-
-$totalDeudaCuota=$_POST['totalDeudaCuota'];
-$totalDeudaCuota = quitarseparadormiles($totalDeudaCuota);
-
-$cod_cobradorFK=$user;
-$lot=$_POST['lot'];
-$lot = utf8_decode($lot);
-$lat=$_POST['lat'];
-$lat = utf8_decode($lat);
-
-$tipo=$_POST['tipo'];
-$tipo = utf8_decode($tipo);
-$nrocuenta=$_POST['nrocuenta'];
-$nrocuenta = utf8_decode($nrocuenta);
-$banco=$_POST['banco'];
-$banco = utf8_decode($banco);
-$nroboleta=$_POST['nroboleta'];
-$nroboleta = utf8_decode($nroboleta);
-
-$idClienteCuenta=$_POST['idClienteCuenta'];
-$idClienteCuenta = utf8_decode($idClienteCuenta);
-
-insertarpago_tipo($codAperturaApp,$cod_creditoFK,$Monto,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$cuotanro,$nrorecibo,$lot,$lat,$tipo,$nrocuenta,$banco,$nroboleta,$idClienteCuenta,$operacion,$CargoAdministrativo);
-
-}
-
-if($operacion=="buscaroptiontipopago")
-{
-	buscaroptiontipopago();
-
-}	
-
-if($operacion=="cargarpago" )
-{
-
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-
-$CargoAdministrativo=$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$tipo=$_POST['tipo'];
-$tipo = utf8_decode($tipo);
-$nrocuenta=$_POST['nrocuenta'];
-$nrocuenta = utf8_decode($nrocuenta);
-$banco=$_POST['banco'];
-$banco = utf8_decode($banco);
-$nroboleta=$_POST['nroboleta'];
-$nroboleta = utf8_decode($nroboleta);
-
-$nrorecibo=$_POST['nrorecibo'];
-$nrorecibo = utf8_decode($nrorecibo);
-
-$Fecha=$_POST['fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$codAperturaApp=$_POST['codAperturaApp'];
-$codAperturaApp = utf8_decode($codAperturaApp);
-
-
-$cod_tipoPagoFK=$_POST['cod_tipoPagoFK'];
-$cod_tipoPagoFK = utf8_decode($cod_tipoPagoFK);
-
-$cod_cobradorFK=$user;
-
-$controlfecha="1";
-if($Fecha==""){
-	$Fecha=date("Y-m-d");
-}
-$lot=$_POST['lot'];
-$lot = utf8_decode($lot);
-$lat=$_POST['lat'];
-$lat = utf8_decode($lat);
-cargarpagos($cod_tipoPagoFK,$codAperturaApp,$Monto,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$lot,$lat,$nrorecibo,$tipo,$nrocuenta,$banco,$nroboleta,$CargoAdministrativo,0);
-
-}
-if($operacion=="cargarpagotipo" )
-{
-
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-$CargoAdministrativo=$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-$nrorecibo=$_POST['nrorecibo'];
-$nrorecibo = utf8_decode($nrorecibo);
-$codAperturaApp=$_POST['codAperturaApp'];
-$codAperturaApp = utf8_decode($codAperturaApp);
-
-$cod_tipo=$_POST['cod_tipo'];
-$cod_tipo = utf8_decode($cod_tipo);
-$nrocuenta=$_POST['nrocuenta'];
-$nrocuenta = utf8_decode($nrocuenta);
-$banco=$_POST['banco'];
-$banco = utf8_decode($banco);
-$nroboleta=$_POST['nroboleta'];
-$nroboleta = utf8_decode($nroboleta);
-
-$cod_cobradorFK=$user;
-$controlfecha="1";
-$Fecha=date("Y-m-d");
-$lot=$_POST['lot'];
-$lot = utf8_decode($lot);
-$lat=$_POST['lat'];
-$lat = utf8_decode($lat);
-
-
-$cod_tipoPagoFK=$_POST['cod_tipoPagoFK'];
-$cod_tipoPagoFK = utf8_decode($cod_tipoPagoFK);
-
-cargarpagotipo($cod_tipoPagoFK,$codAperturaApp,$Monto,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$lot,$lat,$nrorecibo,$cod_tipo,$nrocuenta,$banco,$nroboleta,$CargoAdministrativo);
-
-}
-if($operacion=="cargarpagooffline" )
-{
-
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-
-
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$Fecha=$_POST['fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$cod_cobradorFK=$user;
-
-$controlfecha="1";
-if($Fecha==""){
-	$Fecha=date("Y-m-d");
-}
-
-$lot=$_POST['lot'];
-$lot = utf8_decode($lot);
-$lat=$_POST['lat'];
-$lat = utf8_decode($lat);
-$nrorecibo=$_POST['nrorecibo'];
-$nrorecibo = utf8_decode($nrorecibo);
-
-cargarpagooffline($Monto,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$lot,$lat,$nrorecibo);
-
+if ($operacion === "buscaroptiontipopago") {
+    buscaroptiontipopago();
 }
 
 if($operacion=="buscarmisrecaudaciones" )
@@ -277,12 +60,11 @@ function actualizar_credito_descuento_interes($cod_creditoFK)
 	
 if($cod_creditoFK==""  ){
 $informacion =array("1" => "camposvacio");
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 
 
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 $fechahoy=date('Y-m-d');
 
@@ -299,7 +81,7 @@ exit;
 
 }
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 	
 }
 function actualizar_credito_descuento_interes_parcial($cod_venta)
@@ -308,12 +90,11 @@ function actualizar_credito_descuento_interes_parcial($cod_venta)
 	
 if($cod_venta==""  ){
 $informacion =array("1" => "camposvacio");
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 
 
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 $fechahoy=date('Y-m-d');
 
@@ -330,17 +111,16 @@ exit;
 
 }
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 }
 
 /*Funcion para insertar,modificar o eliminar registros*/
 function insertarpago($cod_tipoPagoFK,$codAperturaApp,$cod_creditoFK,$MontoCobrado,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$cuotanro,$nrofactura,$lot,$lat,$idClienteCuenta,$operacion,$CargoAdministrativo)
 {
 	
-if($cod_creditoFK==""  || $totalDeudaCuota==""  || $Fecha=="" || $MontoCobrado==""){
+if($cod_creditoFK <= 0 || $Fecha === "" || $MontoCobrado <= 0){
 $informacion =array("1" => "camposvacio");
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 // actualizar_credito_descuento_interes($cod_creditoFK);
 $datosCredito=buscardatosdelcredito($cod_creditoFK);
@@ -351,7 +131,7 @@ $totalpagacredito=$datosCredito[3];
 $totalpagainteres=$datosCredito[4];
 $montoInteres=0;
 GuardarDeudaInteres("0",$cod_creditoFK);
-$mysqli=conectar_al_servidor(); 
+$mysqli=cm_pago_movil_conectar(); 
 if($nrofactura==""){
 $nrofactura=buscarnrofactura();
 }
@@ -362,15 +142,7 @@ $MontoCobrado=$MontoCobrado-$pago;
 
 	
 if($pago>0){
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,codAperturaApp,cod_moracliente,cod_tipoPagoFK,cod_tareaCobadorFK)
-values($cod_creditoFK,$pago,'$Fecha',$cod_cobradorFK,$cod_venta,(select comision from venta where cod_venta='$cod_venta'),'$nrofactura','Interes','$codAperturaApp',IFNULL((SELECT cod_tipomora FROM cliente where cod_cliente = $idClienteCuenta),0),'$cod_tipoPagoFK',(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-
-$stmt1 = $mysqli->prepare($consulta1);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_movil_insertar($mysqli,$cod_creditoFK,$pago,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"Interes",$codAperturaApp,$cod_tipoPagoFK);
 }
 }
 
@@ -388,18 +160,7 @@ if($MontoCobrado>=$totalDeudaCuota){
 
 if($Montopagado>0){
 	
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,codAperturaApp,cod_moracliente,cod_tipoPagoFK,cod_tareaCobadorFK)
-values(?,?,?,?,?,(select comision from venta where cod_venta='$cod_venta'),?,'Pago Cuota','$codAperturaApp',IFNULL((SELECT cod_tipomora FROM cliente where cod_cliente = $idClienteCuenta),0),'$cod_tipoPagoFK',(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='ssssss';
-$stmt1->bind_param($ss,$cod_creditoFK,$Montopagado,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura);
-
-if (!$stmt1->execute()) {
-	
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-
-}
+cm_pago_movil_insertar($mysqli,$cod_creditoFK,$Montopagado,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"Pago Cuota",$codAperturaApp,$cod_tipoPagoFK);
 
 }
 
@@ -412,14 +173,7 @@ if($CargoAdministrativo==""){
 if( $CargoAdministrativo!="0"){
 $descripcion="Pago de Cargo Administrativo, Factura Nro: *".$nrofactura."*";
 
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,codAperturaApp,cod_moracliente,descripcion,cod_tipoPagoFK,cod_tareaCobadorFK)
-values('$cod_creditoFK','$CargoAdministrativo','$Fecha','$cod_cobradorFK','$cod_venta',(select comision from venta where cod_venta='$cod_venta'),'$nrofactura','CARGO ADMINISTRATIVO','$codAperturaApp',IFNULL((SELECT cod_tipomora FROM cliente where cod_cliente = $idClienteCuenta),0),'$descripcion','$cod_tipoPagoFK',(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-$stmt1 = $mysqli->prepare($consulta1);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_movil_insertar($mysqli,$cod_creditoFK,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"CARGO ADMINISTRATIVO",$codAperturaApp,$cod_tipoPagoFK,"","","",0,0,$descripcion);
 
 }
 
@@ -446,18 +200,16 @@ $informacion =array("1" => "exito","2" =>number_format($totalpagado,'0',',','.')
 ,"6"=> $plazo2,"7"=> $nrofactura,"8"=>number_format($totalVenta,'0',',','.')
 ,"11"=> number_format($totalInteres,'0',',','.') ,"12"=> number_format($totalDeuda,'0',',','.')  ,"13"=> number_format($totalpagado,'0',',','.') 
 ,"14"=> number_format($totalDescuento,'0',',','.')  ,"15"=> number_format($InteresActual,'0',',','.') ,"16"=> number_format($totalsininteres,'0',',','.'));
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 
 }
 /*Funcion para insertar,modificar o eliminar registros*/
 function insertarpago_tipo($codAperturaApp,$cod_creditoFK,$MontoCobrado,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$cuotanro,$nrofactura,$lot,$lat,$cod_tipo,$nrocuenta,$banco,$nroboleta,$idClienteCuenta,$operacion,$CargoAdministrativo)
 {
 	
-if($cod_creditoFK==""  || $totalDeudaCuota==""  || $Fecha=="" || $MontoCobrado==""){
+if($cod_creditoFK <= 0 || $Fecha === "" || $MontoCobrado <= 0){
 $informacion =array("1" => "camposvacio");
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 
 // actualizar_credito_descuento_interes($cod_creditoFK);
@@ -469,7 +221,7 @@ $totalpagacredito=$datosCredito[3];
 $totalpagainteres=$datosCredito[4];
 $montoInteres=0;
 GuardarDeudaInteres("0",$cod_creditoFK);
-$mysqli=conectar_al_servidor(); 
+$mysqli=cm_pago_movil_conectar(); 
 if($nrofactura==""){
 $nrofactura=buscarnrofactura();
 }
@@ -487,17 +239,7 @@ $MontoCobrado=$MontoCobrado-$pago;
 
 	
 if($pago>0){
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,codAperturaApp,cod_tipoPagoFK,nrocuenta,banco,nroboleta,cod_moracliente,cod_tareaCobadorFK)
-values($cod_creditoFK,$pago,'$Fecha',$cod_cobradorFK,$cod_venta,(select comision from venta where cod_venta='$cod_venta'),'$nrofactura','Interes','$codAperturaApp','$cod_tipo','$nrocuenta','$banco','$nroboleta',IFNULL((SELECT cod_tipomora FROM cliente where cod_cliente = $idClienteCuenta),0),(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-
-$stmt1 = $mysqli->prepare($consulta1);
-
-
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_movil_insertar($mysqli,$cod_creditoFK,$pago,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"Interes",$codAperturaApp,$cod_tipo,$nrocuenta,$banco,$nroboleta);
 }
 }
 
@@ -516,16 +258,7 @@ if($MontoCobrado>=$totalDeudaCuota){
 
 if($Montopagado>0){
 	
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,codAperturaApp,cod_tipoPagoFK,nrocuenta,banco,nroboleta,cod_moracliente,cod_tareaCobadorFK)
-values('$cod_creditoFK','$Montopagado','$Fecha','$cod_cobradorFK','$cod_venta',(select comision from venta where cod_venta='$cod_venta'),'$nrofactura','Pago Cuota','$codAperturaApp','$cod_tipo','$nrocuenta','$banco','$nroboleta',IFNULL((SELECT cod_tipomora FROM cliente where cod_cliente = $idClienteCuenta),0),(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-
-$stmt1 = $mysqli->prepare($consulta1);
-if (!$stmt1->execute()) {
-	
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-
-}
+cm_pago_movil_insertar($mysqli,$cod_creditoFK,$Montopagado,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"Pago Cuota",$codAperturaApp,$cod_tipo,$nrocuenta,$banco,$nroboleta);
 
 }
 
@@ -538,16 +271,7 @@ if($CargoAdministrativo==""){
 if( $CargoAdministrativo!="0"){
 $descripcion="Pago de Cargo Administrativo, Factura Nro: *".$nrofactura."*";
 
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,codAperturaApp,cod_moracliente,descripcion,cod_tipoPagoFK,cod_tareaCobadorFK)
-values('$cod_creditoFK','$CargoAdministrativo','$Fecha','$cod_cobradorFK','$cod_venta',(select comision from venta where cod_venta='$cod_venta'),'$nrofactura','CARGO ADMINISTRATIVO','$codAperturaApp',IFNULL((SELECT cod_tipomora FROM cliente where cod_cliente = $idClienteCuenta),0),'$descripcion','$cod_tipo',(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-$stmt1 = $mysqli->prepare($consulta1);
-
-
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_movil_insertar($mysqli,$cod_creditoFK,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"CARGO ADMINISTRATIVO",$codAperturaApp,$cod_tipo,"","","",0,0,$descripcion);
 
 }
 
@@ -572,14 +296,13 @@ $informacion =array("1" => "exito","2" =>number_format($totalpagado,'0',',','.')
 ,"6"=> $plazo2,"7"=> $nrofactura,"8"=>number_format($totalVenta,'0',',','.')
 ,"11"=> number_format($totalInteres,'0',',','.') ,"12"=> number_format($totalDeuda,'0',',','.')  ,"13"=> number_format($totalpagado,'0',',','.') 
 ,"14"=> number_format($totalDescuento,'0',',','.')  ,"15"=> number_format($InteresActual,'0',',','.') ,"16"=> number_format($totalsininteres,'0',',','.'));
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 
 }
 
 function  GuardarDeudaInteres($Monto,$idcredito){
 	  
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 	$consulta="Update credito set deudaInteres=$Monto where idcredito='$idcredito'";	
 	
 	if($Monto>=0){
@@ -599,7 +322,7 @@ exit;
 
 function cargarpagos($cod_tipoPagoFK,$codAperturaApp,$pagado,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$lot,$lat,$nrofactura,$tipo,$nrocuenta,$banco,$nroboleta,$CargoAdministrativo,$MontDescuento){
 	
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 	
 	if($nrofactura==""){
 	$nrofactura=buscarnrofactura();
@@ -671,16 +394,7 @@ if($CargoAdministrativo==""){
 
 if( $CargoAdministrativo!="0" && $pagado!="0" && $ControlPagoCargoAdmin==0){
 $descripcion="Pago de Cargo Administrativo, Factura Nro: *".$nrof."*";
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,cod_moracliente,cod_tareaCobadorFK)
-values(?,?,?,?,?,(select comision from venta where cod_venta='$cod_venta'),?,'CARGO ADMINISTRATIVO','Efectivo',?,?,?,'$codTipoPago',IFNULL((SELECT cod_tipomora from cliente where cod_cliente = '$cod_ClienteFKMora'),0),(select cod_tareaFK from credito where idcredito=$idcredito))";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='sssssssss';
-$stmt1->bind_param($ss,$idcredito,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,$codCaja,$codApertura,$descripcion);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_movil_insertar($mysqli,$idcredito,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"CARGO ADMINISTRATIVO",$codAperturaApp,$cod_tipoPagoFK,"","","",0,0,$descripcion);
 
 $pagado = $pagado - $CargoAdministrativo;
 $ControlPagoCargoAdmin=1;
@@ -857,15 +571,14 @@ $informacion =array("1" => "exito","2" =>number_format($totalpagado,'0',',','.')
 ,"11"=> number_format($totalInteres,'0',',','.') ,"12"=> number_format($deudatotal,'0',',','.')  ,"13"=> number_format($totalpagado,'0',',','.') 
 ,"14"=> number_format($totalDescuento,'0',',','.')  ,"15"=> number_format($InteresActual,'0',',','.') 
 ,"16"=> number_format($totalsininteres,'0',',','.'),"17"=> number_format($deudaActual,'0',',','.'));
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 
 		
 }
 }
 function cargarpagotipo($cod_tipoPagoFK,$codAperturaApp,$pagado,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$lot,$lat,$nrofactura,$cod_tipopago,$nrocuenta,$banco,$nroboleta,$CargoAdministrativo){
 	
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 	
 	if($nrofactura==""){
 	$nrofactura=buscarnrofactura();
@@ -926,17 +639,7 @@ if($CargoAdministrativo==""){
 if( $CargoAdministrativo!="0" && $pagado!="0" && $ControlPagoCargoAdmin==0){
 $descripcion="Pago de Cargo Administrativo, Factura Nro: *".$nrofactura."*";
 
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,codAperturaApp,cod_moracliente,descripcion,cod_tareaCobadorFK)
-values('$cod_creditoFK','$CargoAdministrativo','$Fecha','$cod_cobradorFK','$cod_venta',(select comision from venta where cod_venta='$cod_venta'),'$nrofactura','CARGO ADMINISTRATIVO','$codAperturaApp',IFNULL((SELECT cod_tipomora FROM cliente where cod_cliente = $idClienteCuenta),0),'$descripcion',(select cod_tareaFK from credito where idcredito=$idcredito))";
-$stmt1 = $mysqli->prepare($consulta1);
-
-
-
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_movil_insertar($mysqli,$idcredito,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,"CARGO ADMINISTRATIVO",$codAperturaApp,$cod_tipopago,"","","",0,0,$descripcion);
 
 
 $pagado = $pagado - $CargoAdministrativo;
@@ -987,14 +690,14 @@ if($totalinteres>=$pagado){
 	GuardarDeudaInteres("0",$idcredito);
 }
 		
-$interescobrar = ceil($interescobrar / 1000) * 1000;
+$interescobrar = min($pagado, ceil($interescobrar / 1000) * 1000);
 $pago=$interescobrar;
 $pagado=$pagado-$pago;
 }else{
 	
 	$totalinteres = ceil($totalinteres / 1000) * 1000;
 	
-$pago=$totalinteres;
+$pago=min($pagado, $totalinteres);
 $pagado=$pagado-$pago;			
 					
 	 
@@ -1078,8 +781,7 @@ $informacion =array("1" => "exito","2" =>number_format($totalpagado,'0',',','.')
 ,"11"=> number_format($totalInteres,'0',',','.') ,"12"=> number_format($deudatotal,'0',',','.')  ,"13"=> number_format($totalpagado,'0',',','.') 
 ,"14"=> number_format($totalDescuento,'0',',','.')  ,"15"=> number_format($InteresActual,'0',',','.') 
 ,"16"=> number_format($totalsininteres,'0',',','.'),"17"=> number_format($deudaActual,'0',',','.'));
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 
 		
 }
@@ -1088,21 +790,16 @@ exit;
 
 function buscarpagosTitulo($CodVenta,$NroFactura)
 {
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 
 $sql= "select cr.plazo,cr.Monto as montocredito,pg.idPago,pg.Fecha,pg.Monto,pg.nrofactura,pg.tipo,vt.TipoVenta,vt.total_venta
  from pago pg inner join venta vt on vt.cod_venta=pg.cod_venta_fk
  inner join credito cr on cr.idcredito=pg.cod_creditoFK
- where pg.cod_venta_fk='$CodVenta' and pg.nrofactura='$NroFactura' order by pg.idPago  ";
+ where pg.cod_venta_fk = ? and pg.nrofactura = ? order by pg.idPago  ";
  
 $pagina = "";   
-$stmt = $mysqli->prepare($sql);
-if ( ! $stmt->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
-
+$stmt = cm_operacion_sql($mysqli, $sql, "is", array($CodVenta, $NroFactura));
 $result = $stmt->get_result();
 $valor= mysqli_num_rows($result);
 $nroRegistro=$valor;
@@ -1146,14 +843,13 @@ function buscarnrofactura()
 {
 	
 	
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 	 $sql= " Select Fecha, cod_creditoFK, nrofactura ,(CAST(nrofactura AS UNSIGNED) ) as nro  from pago where length(nrofactura)=7 
 	 order by idPago desc limit 1 ";
    $stmt = $mysqli->prepare($sql);
 
 if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
+   cm_operacion_responder(array("1" => "error"));
 }
   $result = $stmt->get_result();
  $valor= mysqli_num_rows($result);
@@ -1193,7 +889,7 @@ $NroFactura=1;
   } 
  
  
-  mysqli_close($mysqli); 
+  cm_operacion_cerrar($mysqli); 
   
  return $NroFactura;
 
@@ -1201,34 +897,18 @@ $NroFactura=1;
 }
 
 
-function  cargarPagosDeudas($Monto,$Fecha,$cod_cobradorFK,$cod_creditoFK,$cod_venta,$lot,$lat,$nrofactura,$tipo,$codAperturaApp,$cod_tipopago,$nrocuenta,$banco,$nroboleta,$cod_clienteFK){
-	  
-	  
-	  if($Monto!="0"){
-	$mysqli=conectar_al_servidor();
-	$consulta="Insert into pago (tipo,Monto,Fecha,cod_creditoFK,cod_cobradorFK,cod_venta_fk,comision,lot,lat,nrofactura,codAperturaApp,cod_tipoPagoFK,nrocuenta,banco,nroboleta,cod_moracliente,cod_tareaCobadorFK) 
-	values('$tipo','$Monto','$Fecha','$cod_creditoFK','$cod_cobradorFK','$cod_venta',(select comision from venta where cod_venta='$cod_venta'),'$lot','$lat','$nrofactura','$codAperturaApp','$cod_tipopago','$nrocuenta','$banco','$nroboleta',IFNULL((SELECT cod_tipomora from cliente where cod_cliente = '$cod_clienteFK'),0),(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-	
-
-
-	
-	$stmt = $mysqli->prepare($consulta);
-	
-
-if ( ! $stmt->execute()) {
-   /*Si la sentencia prepara retorna un false entra esta funcion y capturamos el error y lo devolvemos con un echo*/
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
+function cargarPagosDeudas($Monto,$Fecha,$cod_cobradorFK,$cod_creditoFK,$cod_venta,$lot,$lat,$nrofactura,$tipo,$codAperturaApp,$cod_tipopago,$nrocuenta,$banco,$nroboleta,$cod_clienteFK)
+{
+    if ($Monto > 0) {
+        cm_pago_movil_insertar(cm_pago_movil_conectar(), $cod_creditoFK, $Monto, $Fecha, $cod_cobradorFK,
+            $cod_venta, $nrofactura, $tipo, $codAperturaApp, $cod_tipopago, $nrocuenta, $banco, $nroboleta, $lat, $lot);
+    }
 }
-	  }
-
-}
-
 
 /*Buscar */
 function buscartotalpago($buscar)
 {
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 $sql= "select sum(pg.Monto) as totalpago from pago pg inner join credito cr on cr.idcredito=pg.cod_creditoFK
  where cr.cod_venta='$buscar'";/*Sentencia para buscar registros*/
@@ -1266,7 +946,7 @@ return $totalpago;
 /*Buscar */
 function buscartotalventa($buscar)
 {
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 $sql= "select (total_venta-descuento) as totalVenta from venta where cod_venta='$buscar'";
 $totalVenta = 0;   
@@ -1302,7 +982,7 @@ return $totalVenta;
 /*Buscar */
 function buscar_detalles_venta($buscar)
 {
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 $sql= "select pr.nombre_producto,
 dtv.cantidad_detalle,dtv.cod_productoFK,dtv.precio_producto,dtv.cod_ventaFK,dtv.subtotal,dtv.subPrecioCompra,
@@ -1360,7 +1040,7 @@ return $pagina;
 /*Buscar */
 function MisRecaudaciones($fecha1,$cobradorarqueo)
 {
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 	
 $sql= "select idPago,Fecha,Monto,cod_venta_fk,
@@ -1439,8 +1119,7 @@ if($paginaentrega=="" && $paginacuota!=""){
 
 /*Retornamos los datos obtenidos mediante el JSON */      
 $informacion =array("1" => "exito","2" => $pagina,"3" =>number_format($totalPagado,'0',',','.'),"4"=>$nroRegistro );
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 
 function addMasCuotas($cod_venta,$totalPago){
@@ -1504,21 +1183,20 @@ function addMasCuotas($cod_venta,$totalPago){
 }
 
 function insertarcuotas($plazo, $fechapago, $cod_venta, $Monto, $Esado,$Nro_recibo){
-		$mysqli=conectar_al_servidor();
+		$mysqli=cm_pago_movil_conectar();
 			$consulta="Insert into credito (plazo, 	fechapago, cod_venta, Monto, Esado,Nro_recibo)
 			values('$plazo','$fechapago','$cod_venta','$Monto','$Esado','$Nro_recibo')";	
 
 	$stmt = $mysqli->prepare($consulta);
 
 if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
+   cm_operacion_responder(array("1" => "error"));
 }
 }
 
 
 function buscardatosventa($codVenta){
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 	 
 		$sql= "Select fecha_venta,total_venta,cod_usuarioFK,cod_clienteFK,num_factura,cod_cobradorFK,TipoVenta,TipoPago,Vendedor1,Vendedor2 ,cod_venta,
 		(Select nombre from vendedor where idvendedor=Vendedor1) as nombrevendedor1,
@@ -1543,8 +1221,7 @@ function buscardatosventa($codVenta){
 $stmt->bind_param($s,$codVenta);
 
 if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
+   cm_operacion_responder(array("1" => "error"));
 }
  
 	$result = $stmt->get_result();
@@ -1592,7 +1269,7 @@ return $datosVenta;
 /*Buscar */
 function buscardatospagos($buscar,$condicion)
 {
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 if($condicion=="1"){
 	$condicion=" pg.idPago='$buscar'";
 }
@@ -1639,7 +1316,7 @@ return $datos[0];
 
 function actualizarTotalVenta($totalinteres, $acobrar, $deudaactual, $fechaactualizacion, $cod_ventaFk){
 	
-$mysqli=conectar_al_servidor(); 
+$mysqli=cm_pago_movil_conectar(); 
 
 $consulta1="delete from totalesdeudaventa where cod_ventaFk=?";	
 $stmt1 = $mysqli->prepare($consulta1);
@@ -1659,7 +1336,7 @@ echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.
 exit;
 }
 
- mysqli_close($mysqli);   
+ cm_operacion_cerrar($mysqli);   
 
 }
 
@@ -1692,7 +1369,7 @@ $fecha_2=strtotime($fecha_2);
 
 function buscardatosdelcredito($codcredito)
 {
-$mysqli=conectar_al_servidor();
+$mysqli=cm_pago_movil_conectar();
 
 $sql= "select cr.Monto,cr.descuento,
 IFNULL((select sum(pg.Monto) from pago pg where pg.cod_creditoFK=cr.idcredito),0) as totalPago,
@@ -1740,12 +1417,12 @@ $datos[3]=$totalPagoCredito;
 $datos[4]=$totalPagoInteres;
 
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 return $datos;
 }
 function buscaroptiontipopago()
 {
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 	
 		$sql= "Select * from `tipopago` where estado='Activo' ";
 		 $pagina="";  
@@ -1755,8 +1432,7 @@ function buscaroptiontipopago()
    $stmt = $mysqli->prepare($sql);
 
 if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
+   cm_operacion_responder(array("1" => "error"));
 }
  
 	$result = $stmt->get_result();
@@ -1781,16 +1457,15 @@ if ( ! $stmt->execute()) {
  }
  
  
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
  $informacion =array("1" => "exito","2" => $pagina);
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 
 
 function obtenerExisteDescuentoInteres($cod_venta)
 {
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 	
 		$sql= "Select IFNULL(totalaprobado,0) as totalaprobado from solicituddescuentointeres where cod_ventaFK = '$cod_venta' and estado_uso = 'PENDIENTE' and tipo_pago = 'PARCIAL' LIMIT 1";
 		
@@ -1803,8 +1478,7 @@ function obtenerExisteDescuentoInteres($cod_venta)
 
 
 if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
+   cm_operacion_responder(array("1" => "error"));
 }
  $estadoSoli="";
 	$result = $stmt->get_result();
@@ -1824,7 +1498,7 @@ if ( ! $stmt->execute()) {
  }
 
  
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 return $totalaprobado;	
 }
 

@@ -875,11 +875,11 @@ controlDetalle=1;
 		
 		document.getElementById("inptEntregaConfCredito").value = document.getElementById("inptEntregaVenta").value
 		var Entrega = document.getElementById("inptEntregaVenta").value
-		Entrega=QuitarSeparadorMilValor(Entrega)
+		Entrega=cmImporteOperacion(Entrega)
 		var TotalVenta = document.getElementById("inptSubTotalVenta").value
-		TotalVenta=QuitarSeparadorMilValor(TotalVenta)
+		TotalVenta=cmImporteOperacion(TotalVenta)
 		var totalDescuento = document.getElementById("inptTotalDescuento").value;
-		totalDescuento = QuitarSeparadorMilValor(totalDescuento)
+		totalDescuento = cmImporteOperacion(totalDescuento)
 		var resultado = TotalVenta - Entrega - totalDescuento;
 		AutoCompletarCamposCuotas()
 		 
@@ -896,10 +896,10 @@ controlDetalle=1;
 		 
 		document.getElementById("inptEntregaConfCredito").value = document.getElementById("inptEntregaVenta").value
 		var Entrega = document.getElementById("inptEntregaVenta").value
-		Entrega=QuitarSeparadorMilValor(Entrega)
+		Entrega=cmImporteOperacion(Entrega)
 		var TotalVenta = document.getElementById("inptSubTotalVenta").value
 		var TotalVenta = document.getElementById("inptSubTotalVenta").value
-		TotalVenta=QuitarSeparadorMilValor(TotalVenta)
+		TotalVenta=cmImporteOperacion(TotalVenta)
 		var resultado = TotalVenta - Entrega
 		 AutoCompletarCamposCuotas()
 		 document.getElementById("inptSaldoConfCredito").value = separadordemilesnumero(resultado)
@@ -1007,8 +1007,8 @@ function VerificarCamposVentaContago(desde, omitirControlDeposito){
 	let totalaPagar = document.getElementById('inptTotalaPagar').value;
 	let totalPagado = document.getElementById('inpTotalPagadoVenta').value;
 			
-	totalaPagar = QuitarSeparadorMilValor(totalaPagar)
-	totalPagado = QuitarSeparadorMilValor(totalPagado)
+	totalaPagar = cmImporteOperacion(totalaPagar)
+	totalPagado = cmImporteOperacion(totalPagado)
 			
 			
 		if(Number(totalaPagar) > Number(totalPagado)){
@@ -1021,7 +1021,6 @@ function VerificarCamposVentaContago(desde, omitirControlDeposito){
 	if(controlVenta=="2"){
 		return;
 	}
-	controlVenta="2";
 	var inptTotalPagado = document.getElementById('inptTotalPagado').value
 	if (inptTotalPagado > 0) {
 		ver_vetana_informativa("NO SE PUEDE AÑADIR DETALLE A LA VENTA POR QUE ESTE YA CUENTA CON UN PAGO")
@@ -1096,6 +1095,9 @@ function VerificarCamposVentaContago(desde, omitirControlDeposito){
  
     var accion = "nuevo";
 	var tipo="1"
+	if (control === 0 && !calcularVuelto(true)) {
+		return;
+	}
  
     abmdetalleventa(nrocaja,inptSeleccPuntoExpedicionVenta,inptSeleccTipoComprobanteVenta,inptFechaVenta,inptComisionVentaCobrador,idFkCliente,idGaranteFk,inptSeleccTipoVenta,idFkCobrador,idFkVendedor1, idFkVendedor2, idabmVenta, inpCodVenta, inptlocalVenta, accion,tipo);
 	
@@ -1179,6 +1181,13 @@ controldetalle=controldetalle+1;
 
 
 function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comisioncobrador,cod_clienteFK,idGaranteFk,TipoVenta,cod_cobradorFK,idFkVendedor1, idFkVendedor2,cod_ventaFK, num_factura, cod_local, accion,tipo) {
+	if (controlVenta === "2") {
+		return;
+	}
+	var finalizar = accion === "nuevo";
+	var datosPago = finalizar && tipo === "1" ? cmDatosPagoVenta() : null;
+	var datosCredito = finalizar && tipo === "2" ? cmDatosCreditoVenta() : null;
+	controlVenta = "2";
 	verCerrarEfectoCargando("1")
 	var datos = new FormData();
 	obtener_datos_user();
@@ -1207,7 +1216,7 @@ function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comis
 	datos.append("useru", userid)
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
-	datos.append("funt", accion)
+	datos.append("funt", finalizar ? "finalizarventa" : accion)
 	datos.append("cod_ventaFK", cod_ventaFK)
 	datos.append("num_factura", num_factura)
 	datos.append("comisioncobrador", comisioncobrador)
@@ -1226,6 +1235,15 @@ function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comis
 	datos.append("totalRegistro", control)
 	datos.append("caja", caja)
 	datos.append("tipo", tipo)
+	if (finalizar) {
+		datos.append("idempotency_key", cmClaveOperacion("venta", cod_ventaFK));
+		if (datosPago !== null) {
+			datos.append("pago", JSON.stringify(datosPago));
+		}
+		if (datosCredito !== null) {
+			datos.append("credito", JSON.stringify(datosCredito));
+		}
+	}
 	var OpAjax = $.ajax({
 
 		data: datos,
@@ -1237,21 +1255,21 @@ function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comis
         
 		
 		error: function (jqXHR, textstatus, errorThrowm) {
+			controlVenta = "1";
 			verCerrarEfectoCargando("")
 			manejadordeerroresjquery(jqXHR.status,textstatus,"abmventana")
 
 			return false;
 		},
 		success: function (responseText) {
+			controlVenta = "1";
 			verCerrarEfectoCargando("")
-			Respuesta = responseText;
-			console.log(Respuesta)
 			try {
-				var datos = $.parseJSON(Respuesta);
-				Respuesta = datos["1"];
-				 Respuesta=respuestaJqueryAjax(Respuesta)
-			   if (Respuesta == true) {
-				   controlVenta="1"
+				var datos = cmRespuestaOperacion(responseText);
+			   if (datos) {
+				   if (finalizar) {
+					   cmFinalizarClave("venta", cod_ventaFK);
+				   }
 				   codSolcirudFK=""
 									
 					idabmVenta = datos["3"]
@@ -1276,19 +1294,11 @@ function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comis
 					document.getElementById('tdImprimirVenta').style.display = ""
 					document.getElementById('btnAbmVenta').style.display = ""
 					document.getElementById('btnAbmVenta').value = "Editar Datos"
-					if(tipo=="1"){
-						let control = contarPagosConMontoPorNombre("tdDetallePagoOffline"); 
-					
-					if(control > 0){
-						abmTipoPagosVentaContado(idabmVenta)
-						
-					}else{
-						abmconfirmarPagoContado(idabmVenta)
+					if (finalizar && datosPago && datos.pago) {
+						cmAplicarPagoContado(datos.pago, datosPago.metodos.length > 0);
 					}
-					
-					}
-					if(tipo=="2"){
-						crearcreditodesdeventa()
+					if (finalizar && datosCredito && datos.credito) {
+						cmAplicarCreditoVenta(datos.credito, idabmVenta, datosCredito.Monto);
 					}
 				   
 		          
@@ -1687,71 +1697,34 @@ function SeleccEntregaInicial(datos){
 	document.getElementById("inptEntregaConfCredito").disabled=false
 	}
 }
-function calcular_cuota_desde_venta(datos) {
-	
-	if(parseInt(datos.value) > 100){
-		ver_vetana_informativa("HA SOBREPASADO CANTIDAD MAXIMA DE CUOTAS")
+function calcular_cuota_desde_venta() {
+	var cuotas = cmImporteOperacion(document.getElementById("inptNroCuotasConfCredito").value);
+	if (cuotas > 100) {
+		ver_vetana_informativa("HA SOBREPASADO CANTIDAD MAXIMA DE CUOTAS");
 		return;
 	}
-	
-	var PrecioListaTotal=0
-	var PorcentajeProducto=0
-	
-	var t = QuitarSeparadorMilValor(document.getElementById('inptTotalVenta').value);
-	var c = QuitarSeparadorMilValor(document.getElementById('inptNroCuotasConfCredito').value);
-	var e = QuitarSeparadorMilValor(document.getElementById('inptEntregaConfCredito').value);
-	if (isNaN(t) || t=="" ) {
-	 t = QuitarSeparadorMilValor(document.getElementById('inpTotalCostoVenta').value);
+	var saldo = cmImporteOperacion(document.getElementById("inptSaldoConfCredito").value);
+	if (Number.isInteger(cuotas) && cuotas > 0 && saldo >= 0) {
+		document.getElementById("inptMontoPagoConfCredito").value = separadordemilesnumero(Math.round(saldo / cuotas));
 	}
-	if (isNaN(e)) {
-		document.getElementById('inptEntregaConfCredito').value = 0;	
-		e = 0;
-	}
-	if (isNaN(c)) {
-		document.getElementById('inptNroCuotasConfCredito').value = 1;
-		document.getElementById('inptMontoPagoConfCredito').value = document.getElementById('inptTotalVenta').value;
-		c = 0;
-	}else{
-		if(e>0){
-		c=c;	
-		}		
-		if(c<0){
-		c=1;
-		}
-	}
-	var saldo =  QuitarSeparadorMilValor(document.getElementById('inptSaldoConfCredito').value);
-	t=Number(saldo)
-	var c = parseFloat(c);
-	var t = parseFloat(t);
-	document.getElementById('inptMontoPagoConfCredito').value = Math.round(t / c);
-	separadordemiles(document.getElementById('inptMontoPagoConfCredito'))
-	separadordemiles(document.getElementById('inptEntregaConfCredito'))
 }
 
 // let saldoGen = "";
-function calcular_saldo_cuota(datos){
-	let saldoGen = parseInt(QuitarSeparadorMilValor(document.getElementById('inptTotalVenta2').innerHTML))
-	if(parseInt(QuitarSeparadorMilValor(datos.value)) > saldoGen){
-		ver_vetana_informativa('LA ENTREGA NO PUEDE SER MAYOR AL SALDO');
-		document.getElementById('inptEntregaConfCredito').value = 0;
-		calcular_saldo_cuota(document.getElementById('inptEntregaConfCredito'));
-		return;
+function calcular_saldo_cuota(datos) {
+	var total = cmImporteOperacion(document.getElementById("inptTotalVenta2").textContent);
+	var entrega = cmImporteOperacion(datos.value);
+	if (!(total >= 0 && entrega >= 0)) return;
+	if (entrega > total) {
+		ver_vetana_informativa("LA ENTREGA NO PUEDE SER MAYOR AL SALDO");
+		entrega = 0;
 	}
-	
-	document.getElementById('inptEntregaConfCredito').value = separadordemilesnumero(datos.value);
-	if(datos.value ===''){
-		return;
+	if (cmTextoOperacion(datos.value)) datos.value = separadordemilesnumero(entrega);
+	var saldo = total - entrega;
+	document.getElementById("inptSaldoConfCredito").value = separadordemilesnumero(saldo);
+	var cuotas = cmImporteOperacion(document.getElementById("inptNroCuotasConfCredito").value);
+	if (Number.isInteger(cuotas) && cuotas > 0) {
+		document.getElementById("inptMontoPagoConfCredito").value = separadordemilesnumero(redondearMiles(saldo / cuotas));
 	}
-	let entregaInicial = parseInt(QuitarSeparadorMilValor(datos.value));
-	let nroCuotas = parseInt(document.getElementById('inptNroCuotasConfCredito').value)
-	let montoCuota = 0;
-	
-	let saldo = saldoGen;
-	saldo = saldo - entregaInicial;
-	montoCuota = saldo / nroCuotas;
-	
-	document.getElementById('inptSaldoConfCredito').value = separadordemilesnumero(saldo);
-	document.getElementById('inptMontoPagoConfCredito').value = separadordemilesnumero(redondearMiles(montoCuota));
 }
 function redondearMiles(numero) {
     // Redondear el número a miles
@@ -1768,9 +1741,9 @@ function crearcreditodesdeventa() {
 	var inptFechaInicioConfCredito = document.getElementById('inptFechaInicioConfCredito').value
 	var inputSelectMetodoConfCredito = document.getElementById('inputSelectMetodoConfCredito').value
 	var inptTotalPagado = document.getElementById('inptTotalPagado').value
-	var inptInteresConfCredito = document.getElementById('inptInteresConfCredito').value
-	var inptDiasConfCredito = document.getElementById('inptDiasConfCredito').value
-	var inptEntregaConfCredito = document.getElementById('inptEntregaConfCredito').value
+	var inptInteresConfCredito = cmTextoOperacion(document.getElementById('inptInteresConfCredito').value) || "0"
+	var inptDiasConfCredito = cmTextoOperacion(document.getElementById('inptDiasConfCredito').value) || "0"
+	var inptEntregaConfCredito = cmTextoOperacion(document.getElementById('inptEntregaConfCredito').value) || "0"
 	var inptConfirmarPagoEntrega = document.getElementById('inptConfirmarPagoEntrega').value
 	if (inptTotalPagado > 0) {
 	return false;
@@ -1793,14 +1766,6 @@ function crearcreditodesdeventa() {
 	}
 	if (inputSelectMetodoConfCredito == "") {
 		ver_vetana_informativa("FALTO SELECCIONAR EL METODO DE PAGO")
-		return false;
-	}
-	if (inptInteresConfCredito == "") {
-		ver_vetana_informativa("FALTO INGRESAR EL INTERES DE PAGO")
-		return false;
-	}
-	if (inptDiasConfCredito == "") {
-		ver_vetana_informativa("FALTO INGRESAR LOS DIAS DE GRACIA")
 		return false;
 	}
 	if(idabmVenta==""){
@@ -1881,6 +1846,7 @@ function abmcreditosVenta(pagoentrega,nroCuota, Monto, iniciopago, metodopago, i
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "nuevodesdeventa")
+	datos.append("clave_operacion", cmClaveOperacion("credito-venta", cod_venta));
 	datos.append("cod_venta", cod_venta)
 	datos.append("Monto", Monto)
 	datos.append("metodopago", metodopago)
@@ -1914,71 +1880,12 @@ function abmcreditosVenta(pagoentrega,nroCuota, Monto, iniciopago, metodopago, i
 				var datos = $.parseJSON(Respuesta);
 				Respuesta = datos["1"];
 								
-				 Respuesta=respuestaJqueryAjax(Respuesta)
+				 Respuesta = Boolean(cmRespuestaOperacion(datos));
 			   if (Respuesta == true) {
 				   
-				   DatosAutoCompleteCredito=new Array();
-					document.getElementById("inptEntregaConfCredito").value = datos[17]
-					document.getElementById("inptNroCuotasConfCredito").value = datos[19]
-					PlazoRecibo = datos[19]
-					document.getElementById("inptMontoPagoConfCredito").value = datos[23]
-					document.getElementById("inptFechaInicioConfCredito").value = datos[16]
-					document.getElementById("inptInteresConfCredito").value = datos[21]
-					document.getElementById("inptDiasConfCredito").value = datos[20]
-					document.getElementById("inputSelectMetodoConfCredito").value = datos[22]
-					document.getElementById("inptTotalPagado").value = datos[27]
-					document.getElementById("inptConfirmarNroFactura").value = document.getElementById("inptNroVenta").value	
-					//totalesRecibo = datos[23]
-					InteresRecibo = datos[24]
-					DeudaActualRecibo = datos[25]
-					DiasAtrasado = datos[26]
-					CuotasRestante = datos[28]
-					if(datos[27]!="0"){
-						document.getElementById("btnConfCredito").style.display="none"
-					}
-					 if(document.getElementById("inptSeleccTipoComprobanteVenta").value=="FACTURA"){  
-					 document.getElementById("inptSeleccPuntoExpedicionConfirmarNro").value=$("select[id=inptSeleccPuntoExpedicionVenta]").children(":selected").text() 
-					 document.getElementById("inptConfirmarNroFactura").value=document.getElementById("inptNroVenta").value
-					 actualizarVisibilidadContrato();
-					 document.getElementById("divOpcionesImpresion").style.display=""
-					 document.getElementById("divConfirmarNroDeFactura").style.display=""
-					 // document.getElementById("btnImprimirticket").style.display=""
-					 document.getElementById("btnImprimirFactura").style.display=""
-					 document.getElementById("btnImprimirPagare").style.display=""
-					 var tipo=document.getElementById("inptSeleccTipoComprobanteVenta").value
-					 var caja=document.getElementById("pCaja").innerHTML
-					 var subtotal=document.getElementById("inptSubTotalVenta").value
-					 var descuento=document.getElementById("inptTotalDescuento").value
-					 var totalpagado=document.getElementById("inptTotalPagado").value
-					 var interespagado="0"
-					 var totalInteres="0"
-					 var saldointeres="0"
-					 EntregaPagare=document.getElementById("inptEntregaVenta").value;
-					 guardarendriverimpresion(cod_venta, tipo,"pendiente", caja, cod_localFKUSer, DiasAtrasado, subtotal,descuento,totalpagado,interespagado,totalInteres,saldointeres,DeudaActualRecibo,CuotasRestante,Monto,"0",userid) 
-     					verCerrarConfigCredito("")
-					 }else{ 
-					 EntregaPagare=document.getElementById("inptEntregaVenta").value;
-					 actualizarVisibilidadContrato();
-					 document.getElementById("divOpcionesImpresion").style.display=""
-					 // document.getElementById("btnImprimirticket").style.display=""
-					 // document.getElementById("btnImprimirFactura").style.display="none"
-					 document.getElementById("btnImprimirPagare").style.display=""
-					 var tipo=document.getElementById("inptSeleccTipoComprobanteVenta").value
-					 var caja=document.getElementById("pCaja").innerHTML
-					 var subtotal=document.getElementById("inptSubTotalVenta").value
-					 var descuento=document.getElementById("inptTotalDescuento").value
-					 var totalpagado=document.getElementById("inptTotalPagado").value
-					 var interespagado="0"
-					 var totalInteres="0"
-					 var saldointeres="0"
-					 guardarendriverimpresion(cod_venta, tipo,"pendiente", caja, cod_localFKUSer, DiasAtrasado, subtotal,descuento,totalpagado,interespagado,totalInteres,saldointeres,DeudaActualRecibo,CuotasRestante,Monto,"0",userid) 
-					 verCerrarConfigCredito("")
-					 }
-					 buscardetallesventa()
-					 if(document.getElementById("inptConfirmarPagoEntrega").value=="SI"){
-						 vercerrarpagos("1")
-					 }					 
-					 return false;
+				   cmFinalizarClave("credito-venta", cod_venta);
+					cmAplicarCreditoVenta(datos, cod_venta, Monto);
+					return false;
 
 				}
 				try {
@@ -1993,6 +1900,69 @@ function abmcreditosVenta(pagoentrega,nroCuota, Monto, iniciopago, metodopago, i
 	});
 
 
+}
+function cmAplicarCreditoVenta(datos, cod_venta, Monto) {
+	DatosAutoCompleteCredito=new Array();
+	document.getElementById("inptEntregaConfCredito").value = datos[17]
+	document.getElementById("inptNroCuotasConfCredito").value = datos[19]
+	PlazoRecibo = datos[19]
+	document.getElementById("inptMontoPagoConfCredito").value = datos[23]
+	document.getElementById("inptFechaInicioConfCredito").value = datos[16]
+	document.getElementById("inptInteresConfCredito").value = datos[21]
+	document.getElementById("inptDiasConfCredito").value = datos[20]
+	document.getElementById("inputSelectMetodoConfCredito").value = datos[22]
+	document.getElementById("inptTotalPagado").value = datos[27]
+	document.getElementById("inptConfirmarNroFactura").value = document.getElementById("inptNroVenta").value	
+	//totalesRecibo = datos[23]
+	InteresRecibo = datos[24]
+	DeudaActualRecibo = datos[25]
+	DiasAtrasado = datos[26]
+	CuotasRestante = datos[28]
+	if(datos[27]!="0"){
+		document.getElementById("btnConfCredito").style.display="none"
+	}
+	 if(document.getElementById("inptSeleccTipoComprobanteVenta").value=="FACTURA"){  
+	 document.getElementById("inptSeleccPuntoExpedicionConfirmarNro").value=$("select[id=inptSeleccPuntoExpedicionVenta]").children(":selected").text() 
+	 document.getElementById("inptConfirmarNroFactura").value=document.getElementById("inptNroVenta").value
+	 actualizarVisibilidadContrato();
+	 document.getElementById("divOpcionesImpresion").style.display=""
+	 document.getElementById("divConfirmarNroDeFactura").style.display=""
+	 // document.getElementById("btnImprimirticket").style.display=""
+	 document.getElementById("btnImprimirFactura").style.display=""
+	 document.getElementById("btnImprimirPagare").style.display=""
+	 var tipo=document.getElementById("inptSeleccTipoComprobanteVenta").value
+	 var caja=document.getElementById("pCaja").innerHTML
+	 var subtotal=document.getElementById("inptSubTotalVenta").value
+	 var descuento=document.getElementById("inptTotalDescuento").value
+	 var totalpagado=document.getElementById("inptTotalPagado").value
+	 var interespagado="0"
+	 var totalInteres="0"
+	 var saldointeres="0"
+	 EntregaPagare=document.getElementById("inptEntregaVenta").value;
+	 guardarendriverimpresion(cod_venta, tipo,"pendiente", caja, cod_localFKUSer, DiasAtrasado, subtotal,descuento,totalpagado,interespagado,totalInteres,saldointeres,DeudaActualRecibo,CuotasRestante,Monto,"0",userid) 
+     					verCerrarConfigCredito("")
+	 }else{ 
+	 EntregaPagare=document.getElementById("inptEntregaVenta").value;
+	 actualizarVisibilidadContrato();
+	 document.getElementById("divOpcionesImpresion").style.display=""
+	 // document.getElementById("btnImprimirticket").style.display=""
+	 // document.getElementById("btnImprimirFactura").style.display="none"
+	 document.getElementById("btnImprimirPagare").style.display=""
+	 var tipo=document.getElementById("inptSeleccTipoComprobanteVenta").value
+	 var caja=document.getElementById("pCaja").innerHTML
+	 var subtotal=document.getElementById("inptSubTotalVenta").value
+	 var descuento=document.getElementById("inptTotalDescuento").value
+	 var totalpagado=document.getElementById("inptTotalPagado").value
+	 var interespagado="0"
+	 var totalInteres="0"
+	 var saldointeres="0"
+	 guardarendriverimpresion(cod_venta, tipo,"pendiente", caja, cod_localFKUSer, DiasAtrasado, subtotal,descuento,totalpagado,interespagado,totalInteres,saldointeres,DeudaActualRecibo,CuotasRestante,Monto,"0",userid) 
+	 verCerrarConfigCredito("")
+	 }
+	 buscardetallesventa()
+	 if(document.getElementById("inptConfirmarPagoEntrega").value=="SI"){
+		 vercerrarpagos("1")
+	 }
 }
 function vercerrarOpcionesImpresion(d) {
 	actualizarVisibilidadContrato();
@@ -2474,37 +2444,28 @@ function minimizarEntregaCobrador(){
 	$("div[id=divEntregaCobrador]").fadeOut(500);
 }
 /*PAGOS AL CONTADO*/
-function calcularVuelto(){
-	var totalventa = QuitarSeparadorMilValor(document.getElementById('inptTotalVentaTerminar').value);
-	var totaldescuento = QuitarSeparadorMilValor(document.getElementById('inptDescuentoVentaTerminar').value);
-	var inptMontoVentaTerminarEfectivo = QuitarSeparadorMilValor(document.getElementById('inptMontoVentaTerminarEfectivo').value);
-	console.log(inptMontoVentaTerminarEfectivo)
-	if (isNaN(totalventa)) {
-       ver_vetana_informativa("ERROR, TOTAL INVALIDO")
-		return 
+function calcularVuelto(confirmar) {
+	var efectivo = document.getElementById("inptMontoVentaTerminarEfectivo");
+	var descuento = document.getElementById("inptDescuentoVentaTerminar");
+	var vuelto = document.getElementById("inptVueltoVentaTerminar");
+	var total = cmImporteOperacion(document.getElementById("inptTotalVentaTerminar").value);
+	var monto = cmImporteOperacion(efectivo.value);
+	var rebaja = cmImporteOperacion(descuento.value);
+	var tarjeta = cmImporteOperacion(document.getElementById("inptMontoVentaTerminarTarjeta").value);
+	var neto = total - rebaja;
+	if (![total, monto, rebaja, tarjeta].every(function (importe) { return importe >= 0; }) || neto <= 0 || tarjeta > neto) {
+		vuelto.value = "";
+		if (confirmar) ver_vetana_informativa("Revisá el importe, el descuento y el total de la venta.");
+		return false;
 	}
-	if (isNaN(totaldescuento)) {
-		document.getElementById('inptDescuentoVentaTerminar').value = 0;
-		totaldescuento = 0;
+	if (confirmar && monto + tarjeta < neto) {
+		ver_vetana_informativa("El importe no cubre el total de la venta.");
+		return false;
 	}
-	if (isNaN(inptMontoVentaTerminarEfectivo)) {
-		document.getElementById('inptMontoVentaTerminarEfectivo').value = 0;
-		inptMontoVentaTerminarEfectivo = 0;
-	}
-	var m = parseFloat(inptMontoVentaTerminarEfectivo);
-	var d = parseFloat(totaldescuento);
-	var t = parseFloat(totalventa);
-	if(m<=0){
-		ver_vetana_informativa("ERROR, MONTO INVALIDO")
-		return 
-	}
-	var v=(m+d)-t
-	if(v<0){
-		v=0;
-	}
-	document.getElementById('inptMontoVentaTerminarEfectivo').value=separadordemilesnumero(m);
-	document.getElementById('inptDescuentoVentaTerminar').value=separadordemilesnumero(d);
-	document.getElementById('inptVueltoVentaTerminar').value=separadordemilesnumero(v);
+	if (cmTextoOperacion(efectivo.value)) efectivo.value = separadordemilesnumero(monto);
+	if (cmTextoOperacion(descuento.value)) descuento.value = separadordemilesnumero(rebaja);
+	vuelto.value = separadordemilesnumero(Math.max(0, monto + tarjeta - neto));
+	return true;
 }
 function abmconfirmarPagoContado() {
 	if (idabmVenta == "") {
@@ -2521,10 +2482,10 @@ function abmconfirmarPagoContado() {
 			return false;
 		}
 	} 
-    var monto=QuitarSeparadorMilValor(document.getElementById("inptMontoVentaTerminarEfectivo").value)
-	var montotarjerta=QuitarSeparadorMilValor(document.getElementById("inptMontoVentaTerminarTarjeta").value)
-	var descuento=QuitarSeparadorMilValor(document.getElementById("inptDescuentoVentaTerminar").value)
-	var total=QuitarSeparadorMilValor(document.getElementById("inptTotalVentaTerminar").value)
+    var monto=cmImporteOperacion(document.getElementById("inptMontoVentaTerminarEfectivo").value)
+	var montotarjerta=cmImporteOperacion(document.getElementById("inptMontoVentaTerminarTarjeta").value)
+	var descuento=cmImporteOperacion(document.getElementById("inptDescuentoVentaTerminar").value)
+	var total=cmImporteOperacion(document.getElementById("inptTotalVentaTerminar").value)
     
 	if(Number(montotarjerta)>0){
 		if(Number(monto)>Number(total)){
@@ -2542,10 +2503,10 @@ function abmconfirmarPagoContado() {
 	var montotarjerta=document.getElementById("inptMontoVentaTerminarTarjeta").value
 	var descuento=document.getElementById("inptDescuentoVentaTerminar").value
 		var vuelto=document.getElementById("inptVueltoVentaTerminar").value
-   var m=QuitarSeparadorMilValor(monto);
-	 var d=QuitarSeparadorMilValor(descuento);
-	 var t=QuitarSeparadorMilValor(total);
-	 var v=QuitarSeparadorMilValor(vuelto);
+   var m=cmImporteOperacion(monto);
+	 var d=cmImporteOperacion(descuento);
+	 var t=cmImporteOperacion(total);
+	 var v=cmImporteOperacion(vuelto);
 	 if(Number(v)>0){
 		 t=Number(m)-Number(v);
 		monto=separadordemilesnumero(t)
@@ -2558,6 +2519,7 @@ function abmconfirmarPagoContado() {
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "pagocontado")
+	datos.append("idempotency_key", cmClaveOperacion("pago-contado", idabmVenta));
 	datos.append("cod_venta", idabmVenta)
 	datos.append("descuento", descuento)
 	datos.append("monto", monto)
@@ -2587,54 +2549,12 @@ function abmconfirmarPagoContado() {
 			try {
 				var datos = $.parseJSON(Respuesta);
 				Respuesta = datos["1"];
-				Respuesta=respuestaJqueryAjax(Respuesta)
+				Respuesta = Boolean(cmRespuestaOperacion(datos));
 			   if (Respuesta == true) {
+					cmFinalizarClave("pago-contado", idabmVenta);
 				   
 					
-					document.getElementById('inptTotalPagado').value = datos["2"];
-	paginaticket=datos["3"];
-	CuotasNro= datos["4"];
-		PlazoRecibo="1"
-		document.getElementById("divFinalizarVentaAContado").style.display="none"
-		document.getElementById("btnFinalizarVenta").value="Añadir Pago (No Disponible)"
-		   
-		    var tipo=document.getElementById("inptSeleccTipoComprobanteVenta").value
-						 var caja=document.getElementById("pCaja").innerHTML
-						 var subtotal=document.getElementById("inptTotalVenta2").innerHTML
-						 var descuento=document.getElementById("inptTotalDescuento").value
-						 var totalpagado=document.getElementById("inptMontoVentaTerminarEfectivo").value
-						 var interespagado="0"
-						 var totalInteres="0"
-						 var saldointeres="0"
-						 var DeudaActualRecibo="0"
-						 DiasAtrasado="0"
-						 var PuntoExpedicion=$("select[id=inptSeleccPuntoExpedicionVenta]").children(":selected").text() 
-var NroVentas=document.getElementById("inptNroVenta").value;
-if(PuntoExpedicion!=""){
-NroVentas=PuntoExpedicion+"-"+NroVentas
-}
- 
-
-					var finalizarImpresionContado = function () {
-						if(document.getElementById("inptSeleccTipoComprobanteVenta").value=="FACTURA"){
-							document.getElementById("inptSeleccPuntoExpedicionConfirmarNro").value=$("select[id=inptSeleccPuntoExpedicionVenta]").children(":selected").text()
-							document.getElementById("inptConfirmarNroFactura").value=document.getElementById("inptNroVenta").value
-							// document.getElementById("divOpcionesImpresion").style.display="none"
-							document.getElementById("divConfirmarNroDeFactura").style.display=""
-							ImprimirFacrtura1()
-						}
-						limpiarcamposventa()
-						document.getElementById("divVueltoVentaAContado").style.display="";
-					};
-
-					if(document.getElementById("inptSeleccTipoVenta").value=="CONTADO"){
-						actualizarVisibilidadContrato();
-						document.getElementById("divOpcionesImpresion").style.display=""
-						esperarDatosVentaParaImpresion(finalizarImpresionContado);
-					}else{
-						finalizarImpresionContado();
-					}
-                      
+					cmAplicarPagoContado(datos, false);
 				}
 
 			} catch (error) {
@@ -2649,6 +2569,40 @@ NroVentas=PuntoExpedicion+"-"+NroVentas
 
 
 }
+function cmAplicarPagoContado(datos, agrupado) {
+	if (agrupado) {
+		limpiarCamposAnhadirPagos();
+		limpiarDatosDepositoPagoGrilla("div_opciones_pago");
+		verCerrarVentanaAnhadirPagoVenta("");
+	}
+	document.getElementById("inptTotalPagado").value = datos["2"];
+	paginaticket = datos["3"] || "";
+	CuotasNro = datos["4"] || "1";
+	PlazoRecibo = "1";
+	DiasAtrasado = "0";
+	document.getElementById("divFinalizarVentaAContado").style.display = "none";
+	document.getElementById("btnFinalizarVenta").value = "Añadir Pago (No Disponible)";
+
+	function finalizarImpresion() {
+		if (document.getElementById("inptSeleccTipoComprobanteVenta").value === "FACTURA") {
+			document.getElementById("inptSeleccPuntoExpedicionConfirmarNro").value = $("#inptSeleccPuntoExpedicionVenta option:selected").text();
+			document.getElementById("inptConfirmarNroFactura").value = document.getElementById("inptNroVenta").value;
+			document.getElementById("divConfirmarNroDeFactura").style.display = "";
+			ImprimirFacrtura1();
+		}
+		limpiarcamposventa();
+		document.getElementById("divVueltoVentaAContado").style.display = "";
+	}
+
+	if (document.getElementById("inptSeleccTipoVenta").value === "CONTADO") {
+		actualizarVisibilidadContrato();
+		document.getElementById("divOpcionesImpresion").style.display = "";
+		esperarDatosVentaParaImpresion(finalizarImpresion);
+	} else {
+		finalizarImpresion();
+	}
+}
+
 function verCerrarUltimoVuelto(d){
 	if(d=="1"){
 			 document.getElementById("divVueltoVentaAContado").style.display="";
@@ -3432,8 +3386,8 @@ function verificarConfirmaciondepago(omitirControlDeposito) {
 	if(controlVerificarPagosCredito > 0){
 	let totalaPagar = document.getElementById('inptTotalaPagarCredito').value;
 	let totalPagado = document.getElementById('inpTotalPagadoCredito').value;
-			totalaPagar = QuitarSeparadorMilValor(totalaPagar)
-			totalPagado = QuitarSeparadorMilValor(totalPagado)
+			totalaPagar = cmImporteOperacion(totalaPagar)
+			totalPagado = cmImporteOperacion(totalPagado)
 			
 			
 		if(Number(totalaPagar) > Number(totalPagado)){
@@ -3461,9 +3415,9 @@ function verificarConfirmaciondepago(omitirControlDeposito) {
 	
 	var inptMontoCargoAdministrativo = document.getElementById('inptMontoCargoAdministrativo').value
 	
-	var montoc1 = QuitarSeparadorMilValor(MontoCobrado);
-	var montoc2 = QuitarSeparadorMilValor(MontoTarjeta);
-	var montoc3 = QuitarSeparadorMilValor(inptMontoMaximoAPagar);
+	var montoc1 = cmImporteOperacion(MontoCobrado);
+	var montoc2 = cmImporteOperacion(MontoTarjeta);
+	var montoc3 = cmImporteOperacion(inptMontoMaximoAPagar);
 	
 	if(Number(montoc3)<(Number(montoc1)+Number(montoc2))){
 		
@@ -3533,6 +3487,7 @@ function abmconfirmarpago(CargoAdministrativo,MontoTarjeta,totalDeudaCuota, desc
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "nuevo")
+	datos.append("idempotency_key", cmClaveOperacion("pago-cuota", cod_creditoFK));
 	datos.append("Fecha", Fecha)
 	datos.append("totalDeudaCuota", totalDeudaCuota)
 	datos.append("cod_creditoFK", cod_creditoFK)
@@ -3571,8 +3526,9 @@ function abmconfirmarpago(CargoAdministrativo,MontoTarjeta,totalDeudaCuota, desc
 				var datos = $.parseJSON(Respuesta);
 				Respuesta = datos["1"];
 try {
-				Respuesta=respuestaJqueryAjax(Respuesta)
+				Respuesta = Boolean(cmRespuestaOperacion(datos));
 			   if (Respuesta == true) {
+					cmFinalizarClave("pago-cuota", cod_creditoFK);
 				
 				ver_vetana_informativa("DATOS CARGADO CORRECTAMENTE...")
 					vercerrarconfirmarpagos("2")
@@ -3814,11 +3770,11 @@ function verificarcargarpago() {
 		inptMontoCargoAdministrativoCuotaPago=0;
 	}
 	
-	var montop4 = QuitarSeparadorMilValor(inptMontoCargoAdministrativoCuotaPago);
+	var montop4 = cmImporteOperacion(inptMontoCargoAdministrativoCuotaPago);
 	
-	var montop1 = QuitarSeparadorMilValor(inptMontoCargaPago);
-	var montop2 = QuitarSeparadorMilValor(inptMontoTarjetaCargaPago);
-	var montop3 = QuitarSeparadorMilValor(inptDeudaActualCargaPago);
+	var montop1 = cmImporteOperacion(inptMontoCargaPago);
+	var montop2 = cmImporteOperacion(inptMontoTarjetaCargaPago);
+	var montop3 = cmImporteOperacion(inptDeudaActualCargaPago);
 	
 	
 	if( (Number(montop1)+Number(montop2))  - 1  >= (Number(montop3) + Number(montop4)) ){
@@ -3892,11 +3848,11 @@ function verificarcargarpagoTipoPago(omitirControlDeposito) {
 		inptMontoCargoAdministrativoCuotaPago=0;
 	}
 	
-	var montop4 = QuitarSeparadorMilValor(inptMontoCargoAdministrativoCuotaPago);
+	var montop4 = cmImporteOperacion(inptMontoCargoAdministrativoCuotaPago);
 	
-	var montop1 = QuitarSeparadorMilValor(inpTotalPagadoCreditoParcial);
-	var montop2 = QuitarSeparadorMilValor(inptMontoTarjetaCargaPago);
-	var montop3 = QuitarSeparadorMilValor(inptDeudaActualCargaPago);
+	var montop1 = cmImporteOperacion(inpTotalPagadoCreditoParcial);
+	var montop2 = cmImporteOperacion(inptMontoTarjetaCargaPago);
+	var montop3 = cmImporteOperacion(inptDeudaActualCargaPago);
 	
 	
 	if( (Number(montop1)+Number(montop2))  - 1  >= (Number(montop3) + Number(montop4)) ){
@@ -3962,6 +3918,7 @@ if(controlacceso("INSERTARPAGOSCREDITO","accion")==false){return;}
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "cargarpago")
+	datos.append("idempotency_key", cmClaveOperacion("pago-parcial", idFkVenta));
 	datos.append("Fecha", Fecha)
 	datos.append("Monto", Monto)
 	datos.append("cod_cobradorFK", cod_cobradorFK)
@@ -3999,8 +3956,9 @@ if(controlacceso("INSERTARPAGOSCREDITO","accion")==false){return;}
 	try {
 				var datos = $.parseJSON(Respuesta);
 				Respuesta = datos["1"];
-				Respuesta=respuestaJqueryAjax(Respuesta)
+				Respuesta = Boolean(cmRespuestaOperacion(datos));
 			   if (Respuesta == true) {
+					cmFinalizarClave("pago-parcial", idFkVenta);
 
 					ver_vetana_informativa("DATOS CARGADO CORRECTAMENTE...")
 					verCerrarCargarPago("2")

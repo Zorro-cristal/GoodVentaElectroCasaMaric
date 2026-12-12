@@ -11,6 +11,7 @@ include("BuscarNroFactura.php");
 include("calcularintereses.php");
 // include("calcularInteresDirecto.php");
 include("classTable.php");
+require_once __DIR__ . '/venta_casamaric_segura.php';
 
 
 
@@ -32,55 +33,14 @@ exit;
 
 
 	
-if($operacion=="nuevo" || $operacion=="editar")
-{
-	 
-$cod_ventaFK=$_POST['cod_ventaFK'];
-$cod_ventaFK = utf8_decode($cod_ventaFK);
-
-$num_factura=$_POST['num_factura'];
-$num_factura = utf8_decode($num_factura);
-
-$fecha_venta=$_POST['fecha_venta'];
-$fecha_venta = utf8_decode($fecha_venta);
-$tipo=$_POST['tipo'];
-$tipo = utf8_decode($tipo);
-
-if($cod_ventaFK==""){
-$cod_usuarioFK=$user;
-$cod_usuarioFK = utf8_decode($cod_usuarioFK);
-$cod_clienteFK=$_POST['cod_clienteFK'];
-$cod_clienteFK = utf8_decode($cod_clienteFK);
-$cod_cobradorFK=$_POST['cod_cobradorFK'];
-$cod_cobradorFK = utf8_decode($cod_cobradorFK);
-$TipoVenta=$_POST['TipoVenta'];
-$TipoVenta = utf8_decode($TipoVenta);
-$TipoPago=$_POST['TipoPago'];
-$TipoPago = utf8_decode($TipoPago);
-$vendedor1=$_POST['vendedor1'];
-$vendedor1 = utf8_decode($vendedor1);
-$vendedor2=$_POST['vendedor2'];
-$vendedor2 = utf8_decode($vendedor2);
-$comisioncobrador=$_POST['comisioncobrador'];
-$comisioncobrador = utf8_decode($comisioncobrador);
-$cod_local=$_POST['cod_local'];
-$cod_local = utf8_decode($cod_local);
-$idGaranteFk=$_POST['idGaranteFk'];
-$idGaranteFk = utf8_decode($idGaranteFk);
-$tipo_comprobante=$_POST['tipo_comprobante'];
-$tipo_comprobante = utf8_decode($tipo_comprobante);
-$puntoexpedicion=$_POST['puntoexpedicion'];
-$puntoexpedicion = utf8_decode($puntoexpedicion);
-
-$codSolicitudCreditoFK=$_POST['codSolicitudCreditoFK'];
-$codSolicitudCreditoFK = utf8_decode($codSolicitudCreditoFK);
-
-$datosventa=iniciarVenta($codSolicitudCreditoFK,$puntoexpedicion,$tipo_comprobante,$fecha_venta,$cod_usuarioFK,$cod_clienteFK,$num_factura,$cod_cobradorFK,$TipoVenta,$TipoPago,$vendedor1,$vendedor2,$comisioncobrador,$cod_local,$idGaranteFk);
-$cod_ventaFK=$datosventa[0];
-$num_factura=$datosventa[1];
+if ($operacion === "nuevo") {
+    cm_operacion_responder(array('1' => 'CAMPOSVACIOS', 'mensaje' => 'Volvé a cargar Casa Maric para confirmar la venta completa.'));
 }
-abm($fecha_venta,$tipo,$cod_ventaFK,$num_factura,$operacion);
 
+if (in_array($operacion, array("finalizarventa", "editar"), true)) {
+    cm_venta_responder_seguro(function () use ($user, $operacion) {
+        return cm_venta_guardar($user, $_POST, $operacion === "finalizarventa");
+    });
 }
 
 if($operacion=="cambio" )
@@ -578,136 +538,6 @@ $informacion =array("1" => "exito","2" => $pagina);
 echo json_encode($informacion);	
 exit;
 }
-
-
-
-
-
-function abm($fecha_venta,$tipo,$cod_ventaFK,$num_factura,$operacion)
-{
-	
-$mysqli=conectar_al_servidor(); 
-$control=1;	
-$totalRegistro=$_POST['totalRegistro'];
-$totalRegistro = utf8_decode($totalRegistro);
-while($control<=$totalRegistro){
- 
-
-$cod_combo=$_POST['cod_combo'.$control];
-$cod_combo = utf8_decode($cod_combo);
-
-$tipo_combo = 'NO';
-if($cod_combo !=''){
-	$tipo_combo = 'SI';
-}else{
-	$cod_combo = '0';
-}
-
-$cod_productoFK=$_POST['cod_productoFK'.$control];
-$cod_productoFK = utf8_decode($cod_productoFK);
-
-$cantidad_detalle=$_POST['cantidad_detalle'.$control];
-$cantidad_detalle = quitarseparadormiles($cantidad_detalle);
-
-$precio_producto=$_POST['precio_producto'.$control];
-$precio_producto = quitarseparadormiles($precio_producto);
-
-$subtotal=$_POST['subtotal'.$control];
-$subtotal = quitarseparadormiles($subtotal);
-
-$comision=$_POST['comision'.$control];
-$comision = quitarseparadormiles($comision);
-
-$descuento=$_POST['descuento'.$control];
-$descuento = quitarseparadormiles($descuento);
-
-$detalleproducto=$_POST['detalleproducto'.$control];
-$detalleproducto = utf8_decode($detalleproducto);
-	
-$subPrecioCompra=obtenerCostoProducto($cod_productoFK);	
-	
-$cod_local=$_POST['cod_local'];
-$cod_local = utf8_decode($cod_local);	
-
-if($cantidad_detalle!="" || $cod_productoFK!="" || $cod_ventaFK!=""  ){
-
-$consulta1="Insert into detalle_venta (cantidad_detalle,descuento,cod_productoFK,precio_producto,cod_ventaFK,subtotal,subPrecioCompra,estado,comision,detalleproducto,idcombo,tipo_combo)
-values(?,?,?,?,?,?,?,'Activo',?,?,?,?)";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='sssssssssss';
-$stmt1->bind_param($ss,$cantidad_detalle,$descuento,$cod_productoFK,$precio_producto,$cod_ventaFK,$subtotal,$subPrecioCompra,$comision,$detalleproducto,$cod_combo,$tipo_combo);
-
-if (!$stmt1->execute()) {
-	
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-
-}
-
-$TipoVenta = obtener_Tipo_producto($cod_productoFK);
-
-if($TipoVenta == 'VENTA DIRECTA' || $TipoVenta == 'REGALO'){
-	// editar_cantidad($cod_productoFK,$cantidad_detalle,"resta",$cod_local);
-	SumarRestarStockA($cantidad_detalle,$cod_productoFK,$cod_local,"RESTA","VENTA");
-}
- 
-$control=$control+1;
-}	
-	
-}
-
- 
-$subtotal=obtenerTotal($cod_ventaFK);
-actualizarTotal($cod_ventaFK,$subtotal);
-
-funcionCrearCredito($tipo,$fecha_venta,$cod_ventaFK,$subtotal,0);
-
-$informacion =array("1" => "exito","2" => number_format($subtotal,'0',',','.'),"3" => $cod_ventaFK,"4" => $num_factura);
-echo json_encode($informacion);	
-exit;
-	
-}
-
-
-
-
-function obtener_Tipo_producto($cod_productoFK)
-{
-	 
-if( $cod_productoFK==""  ){
-$informacion =array("1" => "camposvacio");
-echo json_encode($informacion);
-exit;
-} 
-$mysqli=conectar_al_servidor(); 
- 
-$consulta1="SELECT tipo FROM producto WHERE cod_producto = '$cod_productoFK'";
- 
-$stmt1 = $mysqli->prepare($consulta1);
- 
-if (!$stmt1->execute()) {
-	
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-
-} 
-	$result = $stmt1->get_result();
- $valor= mysqli_num_rows($result);
- $tipo ='';
- if ($valor>0)
- {
-	  while ($valor= mysqli_fetch_assoc($result))
-	  { 
-		      $tipo=$valor['tipo'];
-		  	    
-	  }
- }
-
-return $tipo;
-}
-
-
-
 
 
 
@@ -1425,151 +1255,6 @@ exit;
 }
 
 
-
-
-function EditarSolicitud($idAbm,$detalleVenta,$cod_usu)
-{
-
-$mysqli=conectar_al_servidor(); 
-
-
-$consulta1="Update solicitudcredito set  estado='FINALIZADO' , detalleVenta='$detalleVenta'   where idSolicitudCredito=?";	
-
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='s';
-$stmt1->bind_param($ss ,$idAbm);
-
-if (!$stmt1->execute()) {	
-
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-
-}
-
- mysqli_close($mysqli);
-
-}
-
-
-
-
-function iniciarVenta($codSolicitudCreditoFK,$puntoexpedicion,$tipo_comprobante,$fecha_venta,$cod_usuarioFK,$cod_clienteFK,$num_factura,$cod_cobradorFK,$TipoVenta,$TipoPago,$vendedor1,$vendedor2,$comisioncobrador,$cod_local,$idGaranteFk){
-	
-	$mysqli=conectar_al_servidor(); 
-	
-	if($num_factura==""){
-	if($tipo_comprobante=="FACTURA"){
-	$datos=buscarcodNroFactura($cod_local,$puntoexpedicion);
-	$num_factura=buscarnrofactura($datos[0],$datos[1]);
-	$codnrofactura=$datos[0];
-	}else{
-		$num_factura=buscarnroventab();
-		$puntoexpedicion="";
-	   $codnrofactura="";
-	}
-	}
-		/*AUDITORIA*/
-	date_default_timezone_set('America/Anguilla');    
-$fecha_inser_edit = date('Y-m-d h:i:s', time()); 
-	 $user=$_POST['useru'];
-    $user = utf8_decode($user);
-
-
-if($codSolicitudCreditoFK==''){
-	$codSolicitudCreditoFK=0;
-}
-
-	$consulta1="Insert into venta (idGaranteFk,fecha_venta,total_venta,cod_usuarioFK,cod_clienteFK,num_factura,cod_cobradorFK,TipoVenta,TipoPago,Vendedor1,Vendedor2,comision,cod_local,tipo_comprobante,puntoexpedicion,codnrofactura,cod_user_insert,fecha_insert,codSolicitudCreditoFK,estado_entrega)
-values($idGaranteFk,'$fecha_venta','0',$cod_usuarioFK,$cod_clienteFK,'$num_factura',$cod_cobradorFK,'$TipoVenta','$TipoPago','$vendedor1','$vendedor2','$comisioncobrador',$cod_local,'$tipo_comprobante','$puntoexpedicion','$codnrofactura','$user','$fecha_inser_edit','$codSolicitudCreditoFK','NO')";
-
-$stmt1 = $mysqli->prepare($consulta1);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-
-}
-
-if($codSolicitudCreditoFK!="" || $codSolicitudCreditoFK!="0" ){
-	$detalleVenta=$puntoexpedicion.'-'.$num_factura;
-	EditarSolicitud($codSolicitudCreditoFK,$detalleVenta,$cod_usuarioFK);
-}
-
-$cod_venta=obtenerId($cod_clienteFK,$cod_usuarioFK,$num_factura);
-
- 
-   $datos[0]=$cod_venta;
-   $datos[1]=$num_factura;
-   return $datos;
-}
-
-
-function funcionCrearCredito($tipo,$fecha_venta,$cod_venta,$Monto,$descuento){
- 
-if($tipo == "1"){
-	
-	$mysqli=conectar_al_servidor(); 
-$consulta="delete from credito where  cod_venta='$cod_venta'";
-$stmt = $mysqli->prepare($consulta);
-if ( ! $stmt->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
-
-$consulta="Insert into credito (plazo, 	fechapago, cod_venta, Monto, Esado,Nro_recibo,descuento)
-			values('Contado','$fecha_venta','$cod_venta','$Monto','Pendiente','0','$descuento')";
-			
-$stmt = $mysqli->prepare($consulta);
-if ( ! $stmt->execute()) {
-   	echo trigger_error('The query execution failed; MySQL said (' . $stmt->errno . ') ' . $stmt->error, E_USER_ERROR);
-	exit;
-}
-}	
-	
-	
-}
-
-
-
-
-function obtenerId($cod_clienteFK,$cod_usuarioFK,$num_factura)
-{
-	$mysqli=conectar_al_servidor();
-	 $cod_venta='';
-		$sql= "Select cod_venta from venta where cod_clienteFK='$cod_clienteFK' and cod_usuarioFK='$cod_usuarioFK' and num_factura='$num_factura' ";
-		
-   
-   
-   $stmt = $mysqli->prepare($sql);
-  
-
-if ( ! $stmt->execute()) {
-  	echo trigger_error('The query execution failed; MySQL said (' . $stmt->errno . ') ' . $stmt->error, E_USER_ERROR);
-	exit;
-}
- 
-	$result = $stmt->get_result();
- $valor= mysqli_num_rows($result);
- $nroRegistro= $valor;
- 
- if ($valor>0)
- {
-	  while ($valor= mysqli_fetch_assoc($result))
-	  {
-		  
-		  
-		      $cod_venta=$valor['cod_venta'];
-		  	
-			  
-			  
-	  }
- }
- 
- 
-return $cod_venta;
-
-
-}
 
 
 function  BuscarRegistro($buscar)

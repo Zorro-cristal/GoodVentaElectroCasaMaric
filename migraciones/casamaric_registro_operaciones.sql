@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS cm_operaciones_guardadas (
+    tipo VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    clave VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    actor VARCHAR(45) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    firma CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    respuesta MEDIUMTEXT CHARACTER SET utf8mb4 DEFAULT NULL,
+    creada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (tipo, clave, actor)
+) ENGINE=InnoDB;

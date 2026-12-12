@@ -2,6 +2,7 @@
 require_once __DIR__.'/cuotas_venta.php';
 require("conexion.php");
 include('quitarseparadormiles.php');
+require_once __DIR__ . '/pago_despacho.php';
 include("verificar_navegador.php");
 $operacion = $_POST['funt'];
 $operacion = utf8_decode($operacion);
@@ -43,74 +44,23 @@ $navegador=$_POST['navegador'];
 $navegador = utf8_decode($navegador);
 $resp=verificar_navegador($user,$navegador,$pass);
 if($resp!="ok"){
+    cm_operacion_responder(array("1" => "UI"));
+}
 
-
-$informacion =array("1" => "UI");
-echo json_encode($informacion);	
-exit;
+if (cm_pago_es_operacion($operacion)) {
+    $clave = cm_operacion_texto(cm_pago_post("idempotency_key"));
+    $tipos = array("nuevo"=>"cuota", "cargarpago"=>"parcial", "pagocontado"=>"contado",
+        "cargartipospagosventas"=>"contado_metodos", "cargartipospagoscredito"=>"cuota_metodos",
+        "cargaropcionpagoparcial"=>"parcial_metodos");
+    $respuesta = cm_operacion_atomica(function ($db) use ($operacion) {
+        cm_pago_procesar_peticion($db, $operacion);
+    }, "pago_".$tipos[$operacion], $clave === "" ? null : $clave, $user, $_POST);
+    echo json_encode($respuesta);
+    return;
 }
 
 
 
-
-if($operacion=="nuevo" )
-{
-
-
-$cod_creditoFK=$_POST['cod_creditoFK'];
-$cod_creditoFK = utf8_decode($cod_creditoFK);
-
-
-$Fecha=$_POST['Fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$totalDeudaCuota=$_POST['totalDeudaCuota'];
-$totalDeudaCuota = quitarseparadormiles($totalDeudaCuota);
-
-$totalInteres=$_POST['totalInteres'];
-$totalInteres = quitarseparadormiles($totalInteres);
-
-$MontoCobrado=$_POST['MontoCobrado'];
-$MontoCobrado = quitarseparadormiles($MontoCobrado);
-
-$descuento=$_POST['descuento'];
-$descuento = quitarseparadormiles($descuento);
-
-$MontoTarjeta=$_POST['MontoTarjeta'];
-$MontoTarjeta = quitarseparadormiles($MontoTarjeta);
-
-$cod_cobradorFK=$_POST['cod_cobradorFK'];
-$cod_cobradorFK = utf8_decode($cod_cobradorFK);
-
-$nrofactura=$_POST['nrofactura'];
-$nrofactura = utf8_decode($nrofactura);
-
-$cajapredeterminada=$_POST['codcaja'];
-$cajapredeterminada = utf8_decode($cajapredeterminada);
-
-$codApertura=$_POST['codApertura'];
-$codApertura = utf8_decode($codApertura);
-
-$cod_ClienteFKMora=$_POST['cod_ClienteFKMora'];
-$cod_ClienteFKMora = utf8_decode($cod_ClienteFKMora);
-
-$cod_ClienteFKMora=$_POST['cod_ClienteFKMora'];
-$cod_ClienteFKMora = utf8_decode($cod_ClienteFKMora);
-
-$CargoAdministrativo=$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-
-$imprimirOpcion=$_POST['imprimirOpcion'];
-$imprimirOpcion = utf8_decode($imprimirOpcion);
-
-abm($CargoAdministrativo,$cajapredeterminada,$codApertura,$cod_creditoFK,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$MontoCobrado,$MontoTarjeta,$descuento,$nrofactura,$operacion,1,0,$cod_ClienteFKMora,$imprimirOpcion);
-
-
-
-}
 
 if($operacion=="buscarResumenCobrador")
 {
@@ -181,103 +131,6 @@ $tipo_cuota = utf8_decode($tipo_cuota);
 $array_cod_filtro_cobrador_info_cobradores = json_decode($_POST['array_cod_filtro_cobrador_info_cobradores']);
 
  comisioncobradoragrupado($fecha1, $fecha2,$condicion,$cod_local,$array_cod_filtro_cobrador_info_cobradores,$tipo_pago,$tipo_cuota);
-
-}
-
-if($operacion=="cargarpago" )
-{
-
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-
-$MontoTarjeta=$_POST['MontoTarjeta'];
-$MontoTarjeta = quitarseparadormiles($MontoTarjeta);
-
-$Descuento=$_POST['Descuento'];
-$Descuento = quitarseparadormiles($Descuento);
-
-$Fecha=$_POST['Fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$cod_cobradorFK=$_POST['cod_cobradorFK'];
-$cod_cobradorFK = utf8_decode($cod_cobradorFK);
-
-$controlfecha=$_POST['controlfecha'];
-$controlfecha = utf8_decode($controlfecha);
-
-$nrofactura=$_POST['nrofactura'];
-$nrofactura = utf8_decode($nrofactura);
-
-$cajapredeterminada=$_POST['codcaja'];
-$cajapredeterminada = utf8_decode($cajapredeterminada);
-
-$codApertura=$_POST['codApertura'];
-$codApertura = utf8_decode($codApertura);
-
-$cod_ClienteFKMora=$_POST['cod_ClienteFKMora'];
-$cod_ClienteFKMora = utf8_decode($cod_ClienteFKMora);
-
-
-$CargoAdministrativo =$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-
-$imprimirOpcion =$_POST['imprimirOpcion'];
-$imprimirOpcion = utf8_decode($imprimirOpcion);
-
-if($nrofactura==""){
-	$nrofactura=buscarnrofactura();
-}
-
-cargarpagos($CargoAdministrativo,$Monto,$MontoTarjeta,$Descuento,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$nrofactura,$cajapredeterminada,$codApertura,1,0,$cod_ClienteFKMora,$imprimirOpcion);
-
-}
-
-if($operacion=="cargaropcionpagoparcial" )
-{
-
-$MontoTarjeta=$_POST['MontoTarjeta'];
-$MontoTarjeta = quitarseparadormiles($MontoTarjeta);
-
-$Descuento=$_POST['Descuento'];
-$Descuento = quitarseparadormiles($Descuento);
-
-$Fecha=$_POST['Fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$cod_cobradorFK=$_POST['cod_cobradorFK'];
-$cod_cobradorFK = utf8_decode($cod_cobradorFK);
-
-$controlfecha=$_POST['controlfecha'];
-$controlfecha = utf8_decode($controlfecha);
-
-$nrofactura=$_POST['nrofactura'];
-$nrofactura = utf8_decode($nrofactura);
-
-$cajapredeterminada=$_POST['codcaja'];
-$cajapredeterminada = utf8_decode($cajapredeterminada);
-
-$codApertura=$_POST['codApertura'];
-$codApertura = utf8_decode($codApertura);
-
-$totalregistro=$_POST['totalregistro'];
-$totalregistro = utf8_decode($totalregistro);
-
-$CargoAdministrativo =$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-
-$cod_ClienteFKMora =$_POST['cod_ClienteFKMora'];
-$cod_ClienteFKMora = quitarseparadormiles($cod_ClienteFKMora);
-
-$imprimirOpcion =$_POST['imprimirOpcion'];
-$imprimirOpcion = utf8_decode($imprimirOpcion);
-
-addPagosCreditoParcial($cod_ClienteFKMora,$CargoAdministrativo,$MontoTarjeta,$Descuento,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$nrofactura,$cajapredeterminada,$codApertura,$totalregistro,$imprimirOpcion);
 
 }
 
@@ -580,107 +433,6 @@ mascomisioncobrador($fecha1,$fecha2,$zona,$fechafiltro,$cobrado,$totalrecaudacio
 
 }
 
- if($operacion=="pagocontado" )
-{
- 
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$cajapredeterminada=$_POST['codcaja'];
-$cajapredeterminada = utf8_decode($cajapredeterminada);
-
-$codApertura=$_POST['codApertura'];
-$codApertura = utf8_decode($codApertura);
-
-$descuento=$_POST['descuento'];
-$descuento = quitarseparadormiles($descuento);
-
-$monto=$_POST['monto'];
-$monto = quitarseparadormiles($monto);
-
-$montotarjerta=$_POST['montotarjerta'];
-$montotarjerta = quitarseparadormiles($montotarjerta);
-
-
-abmcontado($cod_venta,$descuento,$monto,$montotarjerta,$cajapredeterminada,$codApertura,1,0,1);
-
-}
-
-
- if($operacion=="cargartipospagosventas" )
-{
-
-$cod_venta=$_POST['idventa_fk'];
-$cod_venta = utf8_decode($cod_venta);
-
-$cajapredeterminada=$_POST['codcaja'];
-$cajapredeterminada = utf8_decode($cajapredeterminada);
-
-$codApertura=$_POST['codApertura'];
-$codApertura = utf8_decode($codApertura);
-
-
-
-addPagos($cod_venta,$cajapredeterminada,$codApertura);
-
-}
-
-if($operacion=="cargartipospagoscredito" )
-{
-
-$cod_creditoFK=$_POST['cod_creditoFK'];
-$cod_creditoFK = utf8_decode($cod_creditoFK);
-
-
-$Fecha=$_POST['Fecha'];
-$Fecha = utf8_decode($Fecha);
-
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-
-$totalDeudaCuota=$_POST['totalDeudaCuota'];
-$totalDeudaCuota = quitarseparadormiles($totalDeudaCuota);
-
-$totalInteres=$_POST['totalInteres'];
-$totalInteres = quitarseparadormiles($totalInteres);
-
-$descuento=$_POST['descuento'];
-$descuento = quitarseparadormiles($descuento);
-
-$MontoTarjeta=$_POST['MontoTarjeta'];
-$MontoTarjeta = quitarseparadormiles($MontoTarjeta);
-
-$cod_cobradorFK=$_POST['cod_cobradorFK'];
-$cod_cobradorFK = utf8_decode($cod_cobradorFK);
-
-$nrofactura=$_POST['nrofactura'];
-$nrofactura = utf8_decode($nrofactura);
-
-$cajapredeterminada=$_POST['codcaja'];
-$cajapredeterminada = utf8_decode($cajapredeterminada);
-
-$codApertura=$_POST['codApertura'];
-$codApertura = utf8_decode($codApertura);
-
-$codApertura=$_POST['codApertura'];
-$codApertura = utf8_decode($codApertura);
-
-$imprimirOpcion=$_POST['imprimirOpcion'];
-$imprimirOpcion = utf8_decode($imprimirOpcion);
-
-$CargoAdministrativo =$_POST['CargoAdministrativo'];
-$CargoAdministrativo = quitarseparadormiles($CargoAdministrativo);
-
-$cod_ClienteFKMora =$_POST['cod_ClienteFKMora'];
-$cod_ClienteFKMora = quitarseparadormiles($cod_ClienteFKMora);
-
-
-addPagosCredito($CargoAdministrativo,$cajapredeterminada,$codApertura,$cod_creditoFK,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$MontoTarjeta,$descuento,$nrofactura,$operacion,$cod_ClienteFKMora,$imprimirOpcion);
-
-}
-
-
-
 if($operacion=="buscarImprimirTicketVentaContado" )
 {
 
@@ -787,7 +539,7 @@ if ($stmt->num_rows > 0) {
 
 
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 
 $informacion =array("1" => "exito"  );
 echo json_encode($informacion);	
@@ -818,7 +570,7 @@ exit;
 
 }
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 $informacion =array("1" => "exito");
 echo json_encode($informacion);	
 exit;
@@ -1210,33 +962,20 @@ exit;
 
 $mysqli=conectar_al_servidor();
 
-$fechahoy=date('Y-m-d');
+cm_operacion_sql($mysqli,
+    "UPDATE solicituddescuentointeres SET estado_uso='FINALIZADO' WHERE cod_creditoFK=? AND estado_uso='PENDIENTE'",
+    "i", array($cod_creditoFK))->close();
 
-$consulta1="update solicituddescuentointeres set estado_uso = 'FINALIZADO' where cod_creditoFK= $cod_creditoFK and estado_uso = 'PENDIENTE'";
-
-$stmt1 = $mysqli->prepare($consulta1);
-
-
-
-if (!$stmt1->execute()) {
-	
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-
-}
-
- mysqli_close($mysqli);
+cm_operacion_cerrar($mysqli);
 	
 }
 
 /*Funcion para insertar,modificar o eliminar registros*/
-function abm($CargoAdministrativo,$codCaja,$codApertura,$cod_creditoFK,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$MontoCobrado,$MontoTarjeta,$descuento,$nrofactura,$operacion,$cod_TipoPago,$controlTipoPago,$cod_ClienteFKMora,$imprimirOpcion)
+function abm($CargoAdministrativo,$codCaja,$codApertura,$cod_creditoFK,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$MontoCobrado,$MontoTarjeta,$descuento,$nrofactura,$operacion,$cod_TipoPago,$controlTipoPago,$cod_ClienteFKMora,$imprimirOpcion,$medio="Efectivo")
 {
 	
 if($cod_creditoFK==""  || $totalDeudaCuota==""  || $Fecha=="" ){
-$informacion =array("1" => "camposvacio");
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder(array("1" => "camposvacio"));
 }
 
 actualizar_credito_descuento_interes($cod_creditoFK);
@@ -1252,12 +991,14 @@ $totalpagacredito=$datosCredito[3];
 $totalpagainteres=$datosCredito[4];
 $montoInteres=0;
 $interespagados=0;
+$Montopagado=0;
+$insercionesPrevias=cm_pago_cantidad();
 $mysqli=conectar_al_servidor(); 
 if($nrofactura==""){
 $nrofactura=buscarnrofactura();
 }
 if($MontoCobrado>0){
-$tipopago='Efectivo';
+$tipopago=$medio;
 if($totalInteres>0){
 $totalDeudaCuotaControl=$totalDeudaCuota;
 
@@ -1271,17 +1012,8 @@ $pago=$totalInteres;
 $MontoCobrado=$MontoCobrado-$pago;	
 }
 if($pago>0){
-$descripcion="Pago de intereses, Factura Nro: *".$nrof."*";
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,cod_moracliente,cod_tareaCobadorFK)
-values(?,?,?,?,?,(select comision from venta where cod_venta='$cod_venta'),?,'Interes',?,?,?,?,'$cod_TipoPago',IFNULL((SELECT cod_tipomora from cliente where cod_cliente = '$cod_ClienteFKMora'),0),(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='ssssssssss';
-$stmt1->bind_param($ss,$cod_creditoFK,$pago,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,$tipopago,$codCaja,$codApertura,$descripcion);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_insertar_credito($mysqli,$cod_creditoFK,$pago,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,
+    "Interes",$tipopago,$codCaja,$codApertura,$nrof,$cod_TipoPago,$cod_ClienteFKMora);
 }
 $interespagados=$pago;
 
@@ -1298,21 +1030,10 @@ if($MontoCobrado>=$totalDeudaCuota){
 	$Montopagado=$MontoCobrado;
 }
 
- $descripcion="Pago de cuotas, Factura Nro: *".$nrof."*";
 if($Montopagado>0){
 	
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,cod_moracliente,cod_tareaCobadorFK)
-values(?,?,?,?,?,(select comision from venta where cod_venta='$cod_venta'),?,'Pago Cuota',?,?,?,?,'$cod_TipoPago',IFNULL((SELECT cod_tipomora from cliente where cod_cliente = '$cod_ClienteFKMora'),0),(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='ssssssssss';
-$stmt1->bind_param($ss,$cod_creditoFK,$Montopagado,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,$tipopago,$codCaja,$codApertura,$descripcion);
-
-if (!$stmt1->execute()) {
-	
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-
-}
+cm_pago_insertar_credito($mysqli,$cod_creditoFK,$Montopagado,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,
+    "Pago Cuota",$tipopago,$codCaja,$codApertura,$nrof,$cod_TipoPago,$cod_ClienteFKMora);
 
 }
 
@@ -1328,20 +1049,17 @@ if($CargoAdministrativo==""){
 }
 
 if( $CargoAdministrativo!="0"){
-$descripcion="Pago de Cargo Administrativo, Factura Nro: *".$nrof."*";
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,cod_moracliente,cod_tareaCobadorFK)
-values(?,?,?,?,?,(select comision from venta where cod_venta='$cod_venta'),?,'CARGO ADMINISTRATIVO',?,?,?,?,'$cod_TipoPago',IFNULL((SELECT cod_tipomora from cliente where cod_cliente = '$cod_ClienteFKMora'),0),(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='ssssssssss';
-$stmt1->bind_param($ss,$cod_creditoFK,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,$tipopago,$codCaja,$codApertura,$descripcion);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_insertar_credito($mysqli,$cod_creditoFK,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,
+    "CARGO ADMINISTRATIVO",$tipopago,$codCaja,$codApertura,$nrof,$cod_TipoPago,$cod_ClienteFKMora);
 
 }
 
+if ($MontoCobrado > $Montopagado + 0.00001) {
+    throw new DomainException("El importe supera el saldo disponible de la cuota.");
+}
+if (cm_pago_cantidad() === $insercionesPrevias) {
+    throw new DomainException("No hay saldo de cuota para registrar el pago.");
+}
 if($controlTipoPago == 0){
 	
 
@@ -1366,7 +1084,7 @@ $SmsPlazo = BuscarDatosCreditoParaMensaje($cod_creditoFK);
 	$cod_clienteFK = $datoVenta[3];
 	$numeroCliente = BuscarDatosClienteParaMensaje($cod_clienteFK);
 	
-	if($numeroCliente != ''){
+	if($numeroCliente != '' && $Montopagado > 0){
 		abmMensaje($Montopagado, $plazosms, $Vencmientosms,$numeroCliente);
 	}
 
@@ -1389,38 +1107,25 @@ $informacion =array("1" => "exito","2" =>number_format($totalPagado,'0',',','.')
 ,"22"=> $titulopago[4]
 ,"23"=> $titulopago[5]
 ,"24"=> number_format($titulopago[1],'0',',','.'),"25"=>$titulopago[0]);
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 }
 
 return $interespagados;
 }
 
 function  GuardarDeudaInteres($Monto,$idcredito){
-	  
-	$mysqli=conectar_al_servidor();
-	$consulta="Update credito set deudaInteres=$Monto where idcredito='$idcredito'";	
-	
-	if($Monto>=0){
-	
-	$stmt = $mysqli->prepare($consulta);
-	
-
-if ( ! $stmt->execute()) {
-   /*Si la sentencia prepara retorna un false entra esta funcion y capturamos el error y lo devolvemos con un echo*/
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-	}
-	}
-
+    if ($Monto >= 0) {
+        $mysqli = conectar_al_servidor();
+        cm_operacion_sql($mysqli,"UPDATE credito SET deudaInteres=? WHERE idcredito=?",
+            "di",array($Monto,$idcredito))->close();
+        cm_operacion_cerrar($mysqli);
+    }
 }
 
-function abmcontado($cod_venta,$descuento,$monto,$montotarjerta,$cajapredeterminada,$codApertura,$tipopago,$controlTipoPago,$controlTotal,$desde="",$nrofactura="")
+function abmcontado($cod_venta,$descuento,$monto,$montotarjerta,$cajapredeterminada,$codApertura,$tipopago,$controlTipoPago,$controlTotal,$desde="",$nrofactura="",$medio="Efectivo",$totalContado=null)
 {
 if($cod_venta==""){
-$informacion =array("1" => "camposvacio");
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder(array("1" => "camposvacio"));
 }
 
 $datosventa=buscardatosventa($cod_venta);
@@ -1431,23 +1136,11 @@ $descripcion="ventas";
 
 $mysqli=conectar_al_servidor(); 
 
-if($monto>0){
-	
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,nrofactura)
-values((select idcredito from credito where cod_venta='$cod_venta' and plazo='Contado' limit 1),'$monto',CURDATE(),'$datosventa[5]','$cod_venta','$datosventa[18]','Pago Cuota','Efectivo','$cajapredeterminada','$codApertura','$descripcion','$tipopago','$nrofactura')";
+$nrofactura = cm_pago_venta_contado($mysqli,$cod_venta,array(
+    "monto"=>$monto,"cod_tipo_pago"=>$tipopago,"cod_caja"=>$cajapredeterminada,
+    "cod_apertura"=>$codApertura,"nro_recibo"=>$nrofactura,"metodo"=>$medio
+),array("cod_cobrador"=>$datosventa[5],"comision"=>$datosventa[18]));
 
-
-$stmt1 = $mysqli->prepare($consulta1);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-
-}
-}
-  
-
-  
 editarDetallesVenta($cod_venta," *Contado ".$monto);
 actualizarMetodo($cod_venta,"Corrido");
 
@@ -1455,9 +1148,8 @@ actualizarMetodo($cod_venta,"Corrido");
 if($controlTipoPago == 0){
 	$titulopago=buscarpagosTitulo($cod_venta,$nrofactura);
 $paginaticket=buscar_detalles_venta($cod_venta);
-$informacion =array("1" => "exito","2" => number_format($datosventa[1],'0',',','.'),"3"=>$paginaticket,"4"=>$titulopago[2] );
-echo json_encode($informacion);	
-exit;
+$informacion =array("1" => "exito","2" => number_format($totalContado ?? $datosventa[1],'0',',','.'),"3"=>$paginaticket,"4"=>$titulopago[2] );
+cm_operacion_responder($informacion);
 }
 
 }
@@ -1476,7 +1168,7 @@ echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.
 exit;
 
 }
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 
 }
 
@@ -1514,7 +1206,8 @@ exit;
 
 }
 
-function cargarpagos($CargoAdministrativo,$MontoEfectivo,$MontoTarjeta,$MontDescuento,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$nrofactura,$codCaja,$codApertura,$codTipoPago,$controlTipoPago,$cod_ClienteFKMora,$imprimirOpcion,&$interesesPendientesRecibo=null){
+function cargarpagos($CargoAdministrativo,$MontoEfectivo,$MontoTarjeta,$MontDescuento,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$nrofactura,$codCaja,$codApertura,$codTipoPago,$controlTipoPago,$cod_ClienteFKMora,$imprimirOpcion,&$interesesPendientesRecibo=null,$medio="Efectivo"){
+    $insercionesPrevias = cm_pago_cantidad();
 	// Validar la venta antes de registrar pagos o modificar cuotas.
 	$datoVenta=buscardatosventa($cod_venta);
 	$mysqli=conectar_al_servidor();
@@ -1526,19 +1219,16 @@ function cargarpagos($CargoAdministrativo,$MontoEfectivo,$MontoTarjeta,$MontDesc
 	IFNULL((select sum(pg.Monto) from vw_regularizacion_pagos_saldo pg where pg.cod_creditoFK=cr.idcredito and tipo='Pago Cuota'),0) as totalPago,descuentoInteres,
 	IFNULL((select sum(pg.Monto) from vw_regularizacion_pagos_saldo pg where pg.cod_creditoFK=cr.idcredito and tipo='Interes'),0) as totalPagoInteres
 	from credito cr inner join venta vt on vt.cod_venta=cr.cod_venta
-	where cr.cod_venta='$cod_venta' and IFNULL((select sum(pg.Monto) from vw_regularizacion_pagos_saldo pg where pg.cod_creditoFK=cr.idcredito and tipo='Pago Cuota'),0) < (cr.Monto-cr.descuento)order by cr.idcredito asc";
+	where cr.cod_venta=? and IFNULL((select sum(pg.Monto) from vw_regularizacion_pagos_saldo pg where pg.cod_creditoFK=cr.idcredito and tipo='Pago Cuota'),0) < (cr.Monto-cr.descuento)order by cr.idcredito asc";
 	
 
 	
 $pagado=$MontoTarjeta+$MontoEfectivo;		  
 $clientenombre="";
 $nrodocliente="";
-$stmt = $mysqli->prepare($sql);
+$stmt = cm_operacion_sql($mysqli,$sql,"i",array($cod_venta));
 
-if ( ! $stmt->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+
  
 	$result = $stmt->get_result();
  $valor= mysqli_num_rows($result);
@@ -1581,17 +1271,8 @@ if($CargoAdministrativo==""){
 }
 
 if( $CargoAdministrativo!="0" && $pagado!="0" && $ControlPagoCargoAdmin==0){
-$descripcion="Pago de Cargo Administrativo, Factura Nro: *".$nrof."*";
-$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,cod_moracliente,cod_tareaCobadorFK)
-values(?,?,?,?,?,(select comision from venta where cod_venta='$cod_venta'),?,'CARGO ADMINISTRATIVO','Efectivo',?,?,?,'$codTipoPago',IFNULL((SELECT cod_tipomora from cliente where cod_cliente = '$cod_ClienteFKMora'),0),(select cod_tareaFK from credito where idcredito=$idcredito))";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='sssssssss';
-$stmt1->bind_param($ss,$idcredito,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,$codCaja,$codApertura,$descripcion);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
-exit;
-}
+cm_pago_insertar_credito($mysqli,$idcredito,$CargoAdministrativo,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,
+    "CARGO ADMINISTRATIVO",$medio,$codCaja,$codApertura,$nrof,$codTipoPago,$cod_ClienteFKMora);
 
 $pagado = $pagado - $CargoAdministrativo;
 $ControlPagoCargoAdmin=1;
@@ -1679,9 +1360,12 @@ $pagado=$pagado-$pago;
 
 $totalinteres = ceil($totalinteres / 1000) * 1000;
 
- $descripcion="Pago de intereses, Factura Nro: *".$nrof."*";
+ 
 
-	cargarPagosDeudas($pago,$Fecha,$cod_cobradorFK,$idcredito,$cod_venta,$nrofactura,"Interes","Efectivo",$codCaja,$codApertura,$descripcion,$codTipoPago,$cod_ClienteFKMora);
+	if ($pago > 0) {
+    cm_pago_insertar_credito($mysqli,$idcredito,$pago,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,
+        "Interes",$medio,$codCaja,$codApertura,$nrof,$codTipoPago,$cod_ClienteFKMora);
+}
 
 
 	if(is_array($interesesPendientesRecibo) && isset($interesesPendientesRecibo[$idcredito])){
@@ -1712,14 +1396,15 @@ $totalinteres = ceil($totalinteres / 1000) * 1000;
 				  $pagado=$pagado-$deuda;
 			  }
 			  if($controlfecha=="2"){
-				  $Fecha=utf8_encode($valor['fechapago']);
+				  $Fecha=cm_pago_fecha($valor['fechapago']);
 			  }
 			 
 					if($pago>0 && $c==1){
 						GuardarDeudaInteres("0",$idcredito);
-						 $descripcion="Pago de Cuotas, Factura Nro: *".$nrof."*";	
+						 	
 
-	 cargarPagosDeudas($pago,$Fecha,$cod_cobradorFK,$idcredito,$cod_venta,$nrofactura,"Pago Cuota","Efectivo",$codCaja,$codApertura,$descripcion,$codTipoPago,$cod_ClienteFKMora);
+	 cm_pago_insertar_credito($mysqli,$idcredito,$pago,$Fecha,$cod_cobradorFK,$cod_venta,$nrofactura,
+    "Pago Cuota",$medio,$codCaja,$codApertura,$nrof,$codTipoPago,$cod_ClienteFKMora);
 						
 							
 						 if(($pago+$montoDescuento)>=$deuda){
@@ -1748,7 +1433,13 @@ $totalinteres = ceil($totalinteres / 1000) * 1000;
 	  }
  }
  
-		if($controlTipoPago == 0){
+		if ($pagado > 0.00001) {
+    throw new DomainException("El importe supera el saldo pendiente del pago.");
+}
+if (cm_pago_cantidad() === $insercionesPrevias) {
+    throw new DomainException("No hay saldo pendiente para registrar el pago.");
+}
+if($controlTipoPago == 0){
 			$datosTicket=calcularintereses2($cod_venta,0,0,"2","2","2","no");
 
 $totalDescuento=$datosTicket[0];
@@ -1795,48 +1486,17 @@ $informacion =array("1" => "exito","2" =>number_format($totalPagado,'0',',','.')
 ,"23"=> $titulopago[4]
 ,"24"=> $titulopago[5]
 ,"25"=> $titulopago[1] ,"26"=> $titulopago[0]);
-echo json_encode($informacion);	
-exit;
+cm_operacion_responder($informacion);
 		}		
 }
 
 function actualizarDescuento($idcredito,$descuento){
-	
-	$mysqli=conectar_al_servidor(); 
-	$consulta1="Update credito set descuento=descuento+'$descuento' where idcredito='$idcredito'";	
-
-$stmt1 = $mysqli->prepare($consulta1);
-if (!$stmt1->execute()) {
-
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-
-}
- mysqli_close($mysqli);
-
+    $mysqli = conectar_al_servidor();
+    cm_operacion_sql($mysqli,"UPDATE credito SET descuento=descuento+? WHERE idcredito=?",
+        "di",array($descuento,$idcredito))->close();
+    cm_operacion_cerrar($mysqli);
 }
 
-function  cargarPagosDeudas($Monto,$Fecha,$cod_cobradorFK,$cod_creditoFK,$cod_venta,$nrofactura,$tipo,$tipopago,$codCaja,$codApertura,$descripcion,$codtipoPago,$cod_ClienteFKMora){
-	  
-	  
-	 if($Monto!="0"){
-		  	  
-	$mysqli=conectar_al_servidor();
-	$consulta="Insert into pago (Monto,Fecha,cod_creditoFK,cod_cobradorFK,cod_venta_fk,comision,nrofactura,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,cod_moracliente,cod_tareaCobadorFK) 
-	values('$Monto','$Fecha','$cod_creditoFK','$cod_cobradorFK','$cod_venta',(select comision from venta where cod_venta='$cod_venta'),'$nrofactura','$tipo','$tipopago','$codCaja','$codApertura','$descripcion','$codtipoPago',IFNULL((SELECT cod_tipomora from cliente where cod_cliente = '$cod_ClienteFKMora'),0),(select cod_tareaFK from credito where idcredito=$cod_creditoFK))";	
-	
-	$stmt = $mysqli->prepare($consulta);
-	
-if ( ! $stmt->execute()) {
-   /*Si la sentencia prepara retorna un false entra esta funcion y capturamos el error y lo devolvemos con un echo*/
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
-	  }
-
-}
- 
- 
 function buscarnrofactura()
 {
 	
@@ -1886,7 +1546,7 @@ $NroFactura=1;
   } 
  
  
-  mysqli_close($mysqli); 
+  cm_operacion_cerrar($mysqli); 
   
  return $NroFactura;
 
@@ -3771,8 +3431,7 @@ if ( ! $stmt->execute()) {
  
 if(empty($datosVenta)){
 	$informacion=array("1" => "VENTA_NO_ENCONTRADA");
-	echo json_encode($informacion);
-	exit;
+	cm_operacion_responder($informacion);
 }
 return $datosVenta;
 }
@@ -3942,7 +3601,7 @@ array_push($datos, utf8_encode($valor['cod_tareaCobadorFK']));  //23
 }
 }
 
-mysqli_close($mysqli);
+cm_operacion_cerrar($mysqli);
 
 return $datos;
 }
@@ -3999,7 +3658,7 @@ $datos[3]=$totalPagoCredito;
 $datos[4]=$totalPagoInteres;
 
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 return $datos;
 }
 
@@ -4010,13 +3669,9 @@ $mysqli=conectar_al_servidor();
 
 $sql= "select dtv.cod_detalle,dtv.detalleproducto
  from venta vt inner join detalle_venta dtv on vt.cod_venta=dtv.cod_ventaFK 
- where vt.cod_venta='$buscar' ";
+ where vt.cod_venta=? ";
 $pagina = "";   
-$stmt = $mysqli->prepare($sql);
-if ( ! $stmt->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
+$stmt = cm_operacion_sql($mysqli,$sql,"i",array($buscar));
 
 $result = $stmt->get_result();
 $valor= mysqli_num_rows($result);
@@ -4040,11 +3695,11 @@ if($observacion!=""){
 	$detalleproducto = " *".utf8_decode($valor['detalleproducto']);
 }
      
-editardetallesventacredito($detalleproducto,$cod_detalle);
+editardetallesventacredito(substr($detalleproducto,0,150),$cod_detalle);
 
 }
 }
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 return utf8_decode($pagina);
 }
 
@@ -4061,272 +3716,6 @@ exit;
 }
 	
 }
-
-
-function addPagos($cod_venta,$cajapredeterminada,$codApertura){
-	$control=1;	
-$totalregistro=$_POST['totalregistro'];
-$totalregistro = utf8_decode($totalregistro);
-
-$controlTipoPago = $totalregistro;
-
-$montotarjerta = 0;
-$descuento = 0;
-
-$desde="1";
-$mysqli=conectar_al_servidor();
-$nrofactura=buscarnrofactura();
-
-while($control<=$totalregistro){
-
-$idtipopago=$_POST['idtipopago'.$control];
-$idtipopago = utf8_decode($idtipopago);
-
-$monto=$_POST['monto'.$control];
-$monto = quitarseparadormiles($monto);
-
-
-$valor=$_POST['valor'.$control];
-$valor = utf8_decode($valor);
-
-	$codApertura=$_POST['codApertura'];
-	$codApertura = utf8_decode($codApertura);
-		
-	$codcaja=$_POST['codcaja'];
-	$codcaja = utf8_decode($codcaja);
-		
-	   
-	   if($valor=="SI"){
-		
-		$monto=$_POST['monto'.$control];
-		$monto = quitarseparadormiles($monto);
-		
-		$MotivoDeposito=$_POST['MotivoDeposito'.$control];
-		$MotivoDeposito = utf8_decode($MotivoDeposito);
-
-		$nroCuentaDeposito=$_POST['nroCuentaDeposito'.$control];
-		$nroCuentaDeposito = utf8_decode($nroCuentaDeposito);
-
-		$BancoDeposito=$_POST['BancoDeposito'.$control];
-		$BancoDeposito = utf8_decode($BancoDeposito);
-
-		$NroBoletaDeposito=$_POST['NroBoletaDeposito'.$control];
-		$NroBoletaDeposito = utf8_decode($NroBoletaDeposito);
-
-		$cod_local=$_POST['cod_local'];
-		$cod_local = utf8_decode($cod_local);
-
-		InsertarPagoEgreso($monto,$MotivoDeposito,$cod_local,$codcaja,$codApertura,$NroBoletaDeposito,$BancoDeposito,$nroCuentaDeposito,$cod_venta,$nrofactura);
-	   }
-
-
- 
- $controlTipoPago= $controlTipoPago-1;
-
-abmcontado($cod_venta,$descuento,$monto,$montotarjerta,$cajapredeterminada,$codApertura,$idtipopago,$controlTipoPago,$totalregistro,$desde,$nrofactura);
-
-$control=$control+1;
-$desde="2";
-} 
-
-
-}
-
-
-
-function addPagosCredito($CargoAdministrativo,$cajapredeterminada,$codApertura,$cod_creditoFK,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$totalInteres,$MontoTarjeta,$descuento,$nrofactura,$operacion,$cod_ClienteFKMora,$imprimirOpcion){
-
-$control=1;	
-$totalregistro=$_POST['totalregistro'];
-$totalregistro = utf8_decode($totalregistro);
-$controlTipoPago = $totalregistro;
-$total = 0;
-$ControlMonto=0;
-$interesPendientePago=$totalInteres;
-$descuentoPendientePago=$descuento;
-$cargoAdministrativoPendiente=$CargoAdministrativo;
-
-$controlMontoCiclo=1;
- 
-
-$mysqli=conectar_al_servidor();
-if($nrofactura==""){
-	$nrofactura=buscarnrofactura();
-}
-
-$ControlRestaMonto=0;
-
-while($control<=$totalregistro){
-
-$idtipopago=$_POST['idtipopago'.$control];
-$idtipopago = utf8_decode($idtipopago);
-
-$monto=$_POST['monto'.$control];
-$monto = quitarseparadormiles($monto);
-$total += $monto;
-$ControlGA=$CargoAdministrativo;
-
-$valor=$_POST['valor'.$control];
-$valor = utf8_decode($valor);
-	   
-	   if($valor=="SI"){
-		
-		$monto=$_POST['monto'.$control];
-		$monto = quitarseparadormiles($monto);
-		
-		$MotivoDeposito=$_POST['MotivoDeposito'.$control];
-		$MotivoDeposito = utf8_decode($MotivoDeposito);
-
-		$nroCuentaDeposito=$_POST['nroCuentaDeposito'.$control];
-		$nroCuentaDeposito = utf8_decode($nroCuentaDeposito);
-
-		$BancoDeposito=$_POST['BancoDeposito'.$control];
-		$BancoDeposito = utf8_decode($BancoDeposito);
-
-		$NroBoletaDeposito=$_POST['NroBoletaDeposito'.$control];
-		$NroBoletaDeposito = utf8_decode($NroBoletaDeposito);
-		
-		$codApertura=$_POST['codApertura'];
-		$codApertura = utf8_decode($codApertura);
-		
-		$codcaja=$_POST['codcaja'];
-		$codcaja = utf8_decode($codcaja);
-		
-		$cod_local=$_POST['cod_local'];
-		$cod_local = utf8_decode($cod_local);
-
-		InsertarPagoEgreso($monto,$MotivoDeposito,$cod_local,$codcaja,$codApertura,$NroBoletaDeposito,$BancoDeposito,$nroCuentaDeposito,$cod_venta,$nrofactura);
-	   }
-
-
-$control=$control+1;
-$controlTipoPago = $controlTipoPago - 1;
- 
-
-$interesPagado=abm($cargoAdministrativoPendiente,$cajapredeterminada,$codApertura,$cod_creditoFK,$Fecha,$cod_cobradorFK,$cod_venta,$totalDeudaCuota,$interesPendientePago,$monto,$MontoTarjeta,$descuentoPendientePago,$nrofactura,$operacion,$idtipopago,$controlTipoPago,$cod_ClienteFKMora,$imprimirOpcion);
-$interesPendientePago=$interesPendientePago-$interesPagado;
-if($interesPendientePago<0){
-	$interesPendientePago=0;
-}
-$descuentoPendientePago=0;
-$cargoAdministrativoPendiente=0;
-
-
-}
-
-
-
-
-
-}
-
-
-
-function addPagosCreditoParcial($cod_ClienteFKMora,$CargoAdministrativo,$MontoTarjeta,$MontDescuento,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$nrofactura,$codCaja,$codApertura,$totalregistro,$imprimirOpcion){
-
-// Validar antes de procesar los medios de pago y sus egresos.
-buscardatosventa($cod_venta);
-
-if($nrofactura==""){
-	$nrofactura=buscarnrofactura();
-}
-
-$control=1;	
-$controlTipoPago = $totalregistro;
-
-$mysqli=conectar_al_servidor();
-
-$ControlMonto=0;
-
-$controlMontoCiclo=1;
-
- 
-
-$ControlRestaMonto=0;
-$total = 0;
-$ControlGA=$CargoAdministrativo;
-$interesesPendientesRecibo=obtenerInteresesPendientesCreditoVenta($cod_venta);
-$descuentoPendientePago=$MontDescuento;
-$cargoAdministrativoPendiente=$CargoAdministrativo;
-
-while($control<=$totalregistro){
-
-$idtipopago=$_POST['idtipopago'.$control];
-$idtipopago = utf8_decode($idtipopago);
-
-$monto=$_POST['monto'.$control];
-$monto = quitarseparadormiles($monto);
-$total+= $monto;
-
-$valor=$_POST['valor'.$control];
-$valor = utf8_decode($valor);
-	   
-	   if($valor=="SI"){
-		
-		$monto=$_POST['monto'.$control];
-		$monto = quitarseparadormiles($monto);
-		
-		
-		$MotivoDeposito=$_POST['MotivoDeposito'.$control];
-		$MotivoDeposito = utf8_decode($MotivoDeposito);
-
-		$nroCuentaDeposito=$_POST['nroCuentaDeposito'.$control];
-		$nroCuentaDeposito = utf8_decode($nroCuentaDeposito);
-
-		$BancoDeposito=$_POST['BancoDeposito'.$control];
-		$BancoDeposito = utf8_decode($BancoDeposito);
-
-		$NroBoletaDeposito=$_POST['NroBoletaDeposito'.$control];
-		$NroBoletaDeposito = utf8_decode($NroBoletaDeposito);
-		
-		$codApertura=$_POST['codApertura'];
-		$codApertura = utf8_decode($codApertura);
-		
-		$codcaja=$_POST['codcaja'];
-		$codcaja = utf8_decode($codcaja);
-		
-		$cod_local=$_POST['cod_local'];
-		$cod_local = utf8_decode($cod_local);
-
-		InsertarPagoEgreso($monto,$MotivoDeposito,$cod_local,$codcaja,$codApertura,$NroBoletaDeposito,$BancoDeposito,$nroCuentaDeposito,$cod_venta,$nrofactura);
-	   }
-
-
-
-$control=$control+1;
-$controlTipoPago = $controlTipoPago - 1;
-
-
-
-cargarpagos($cargoAdministrativoPendiente,$monto,$MontoTarjeta,$descuentoPendientePago,$Fecha,$cod_cobradorFK,$cod_venta,$controlfecha,$nrofactura,$codCaja,$codApertura,$idtipopago,$controlTipoPago,$cod_ClienteFKMora,$imprimirOpcion,$interesesPendientesRecibo);
-$descuentoPendientePago=0;
-$cargoAdministrativoPendiente=0;
-
-/* if($ControlMonto==$monto && $ControlRestaMonto==0 ){
-	
-	$monto = $monto  ;	
-	$CargoAdministrativo = $ControlGA;	
-	$ControlRestaMonto =1;	
-}else{
-	$CargoAdministrativo = "0";
-}
- */
-
-
-
-
-
-} 
-
-
-
-
-
-
-
-}
-
-
 
 
 function obtenerInteresesPendientesCreditoVenta($cod_venta)
@@ -4359,56 +3748,19 @@ function obtenerInteresesPendientesCreditoVenta($cod_venta)
 		}
 		$datos[$idcredito]=$totalinteres;
 	}
-	mysqli_close($mysqli);
+	cm_operacion_cerrar($mysqli);
 	return $datos;
 }
 
 
-function agregarReferenciaComprobanteDeposito($motivo,$nrofactura)
-{
-	$motivo=trim($motivo);
-	$nrofactura=trim($nrofactura);
-	if($nrofactura!=""){
-		$referencia="COMP. PAGO: ".$nrofactura;
-		if($motivo!=""){
-			if(stripos($motivo,$referencia)===false){
-				$motivo.=" | ".$referencia;
-			}
-		}else{
-			$motivo=$referencia;
-		}
-	}
-	return substr($motivo,0,150);
-}
-
 function InsertarPagoEgreso($monto,$motivo,$cod_local,$codcaja,$idaperturacierrecaja,$nroboleta,$banco,$nrocuenta,$cod_venta="",$nrofactura="")
 {
-	
-$mysqli=conectar_al_servidor(); 
-
-date_default_timezone_set('America/Anguilla');    
-$fecha_inser_edit = date('Y-m-d | h:i:sa', time()); 
-$user=$_POST['useru'];
-$user = utf8_decode($user);
-$motivo=agregarReferenciaComprobanteDeposito($motivo,$nrofactura);
-
-$consulta1="Insert into gastos (arreglo,monto,motivo,fecha,estado,cod_usuario,personales,cod_local,tipo,codCaja,codApertura,nroboleta,banco,nrocuenta)
-values('DEPOSITO',?,?,'$fecha_inser_edit','Activo','$user','',?,'Deposito',?,?,?,?,?)";
-$stmt1 = $mysqli->prepare($consulta1);
-$ss='ssssssss';
-$stmt1->bind_param($ss,$monto,$motivo,$cod_local,$codcaja,$idaperturacierrecaja,$nroboleta,$banco,$nrocuenta);
-
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
+    $mysqli = conectar_al_servidor();
+    cm_pago_insertar_deposito($mysqli, $monto, array('motivo' => $motivo, 'cuenta' => $nrocuenta,
+        'banco' => $banco, 'boleta' => $nroboleta, 'local' => $cod_local),
+        $codcaja, $idaperturacierrecaja, cm_operacion_entero(cm_pago_post('useru')), $nrofactura);
+    cm_operacion_cerrar($mysqli);
 }
-	
-}
-
-
-
-
 
 function buscarDetalleVentaImprimir($CodVenta)
 {
@@ -4487,7 +3839,7 @@ function buscarPlazosCuotasRecibo($CodVenta)
 		}
 	}
 	$stmt->close();
-	mysqli_close($mysqli);
+	cm_operacion_cerrar($mysqli);
 
 	// Numerar el cronograma completo, aunque el recibo pague una sola cuota.
 	$plazos=array();
@@ -4509,17 +3861,13 @@ $sql= "select cr.idcredito,cr.fechapago,cr.plazo,(cr.Monto - cr.descuento) as mo
 ifnull((select sum(Monto) from vw_regularizacion_pagos_saldo where Tipo='Pago Cuota' and  idcredito=cod_creditoFK),0) as pagoCuotas
  from pago pg inner join venta vt on vt.cod_venta=pg.cod_venta_fk
  inner join credito cr on cr.idcredito=pg.cod_creditoFK
- where pg.cod_venta_fk='$CodVenta' and pg.nrofactura='$NroFactura' order by pg.idPago  ";
+ where pg.cod_venta_fk=? and pg.nrofactura=? order by pg.idPago  ";
  
  // echo($sql);
  // exit;
  
 $pagina = "";   
-$stmt = $mysqli->prepare($sql);
-if ( ! $stmt->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
+$stmt = cm_operacion_sql($mysqli,$sql,"is",array($CodVenta,$NroFactura));
 $pagina2 = ""; 
 $result = $stmt->get_result();
 $valor= mysqli_num_rows($result);
@@ -4878,20 +4226,16 @@ $mysqli=conectar_al_servidor();
 
 $sql= "select cr.idcredito,cr.fechapago,cr.plazo,(cr.Monto - cr.descuento) as montocredito,pg.idPago,pg.Fecha,pg.Monto,pg.nrofactura,pg.tipo,vt.TipoVenta,vt.total_venta ,
 (SELECT nombre FROM tipopago where cod_tipoPago = pg.cod_tipoPagoFK) as tipopg,
-ifnull((select sum(Monto) from pago p where Tipo='Pago Cuota' and  nrofactura='$NroFactura' and vt.cod_venta=p.cod_venta_fk),0) as pagoCuotas
+ifnull((select sum(Monto) from pago p where Tipo='Pago Cuota' and  nrofactura=? and vt.cod_venta=p.cod_venta_fk),0) as pagoCuotas
  from pago pg inner join venta vt on vt.cod_venta=pg.cod_venta_fk
  inner join credito cr on cr.idcredito=pg.cod_creditoFK
- where pg.cod_venta_fk='$CodVenta'  and pg.cod_creditoFK='$cod_creditoFK' and pg.nrofactura='$NroFactura' order by pg.idPago  ";
+ where pg.cod_venta_fk=? and pg.cod_creditoFK=? and pg.nrofactura=? order by pg.idPago  ";
  
  // echo($sql);
  // exit;
  
 $pagina = "";   
-$stmt = $mysqli->prepare($sql);
-if ( ! $stmt->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
+$stmt = cm_operacion_sql($mysqli,$sql,"siis",array($NroFactura,$CodVenta,$cod_creditoFK,$NroFactura));
 $pagina2 = ""; 
 $result = $stmt->get_result();
 $valor= mysqli_num_rows($result);
@@ -5088,7 +4432,7 @@ if ( ! $stmt->execute()) {
  }
 
  
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 return $totalaprobado;	
 }
 function actualizar_credito_descuento_interes_parcial($cod_venta)
@@ -5116,7 +4460,7 @@ exit;
 
 }
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 	
 }
 
@@ -5197,51 +4541,32 @@ function BuscarDatosClienteParaMensaje($cod_clienteFK)
 
 function abmMensaje($Monto, $plazo, $vencimiento,$numerocliente)
 {
-
-	$mysqli = conectar_al_servidor();
-
-
-	$consulta1 = "INSERT INTO notificaciones (mensaje,numero,estado,fecha,tipo,titulo,estado_mensaje)
-values('MUCHAS GRACIAS POR TU PAGO DE " . $Monto . " Gs. CORRESPONDIENTE A LA CUOTA " . $plazo . "  QUE VENCE EL " . $vencimiento . "','$numerocliente','Activo','2024-03-22','Notificaciones','Pago','PENDIENTE')";
-	$stmt1 = $mysqli->prepare($consulta1);
-
-	if (!$stmt1->execute()) {
-
-		echo trigger_error('The query execution failed; MySQL said (' . $stmt1->errno . ') ' . $stmt1->error, E_USER_ERROR);
-		exit;
-	}
-
-	mysqli_close($mysqli);
+    $mensaje = "MUCHAS GRACIAS POR TU PAGO DE " . $Monto . " Gs. CORRESPONDIENTE A LA CUOTA "
+        . $plazo . "  QUE VENCE EL " . $vencimiento;
+    cm_pago_encolar_notificacion($mensaje, $numerocliente, "Pago");
 }
 
 function abmMensajeParcial($Mensaje, $Monto, $numeroCliente)
 {
-
-	$mysqli = conectar_al_servidor();
-	$nombreEmpresa = obtenerNombreEmpresaPagos($mysqli);
-	$mensajeNotificacion = "MUCHAS GRACIAS POR TU PAGO DE " . $Monto . " Gs. CORRESPONDIENTE A " . $Mensaje;
-	if($nombreEmpresa!=""){
-		$mensajeNotificacion .= " . " . $nombreEmpresa . " LE DESEA FELIZ RESTO DE JORNADA.";
-	}else{
-		$mensajeNotificacion .= " . LE DESEAMOS FELIZ RESTO DE JORNADA.";
-	}
-	$mensajeNotificacion = mysqli_real_escape_string($mysqli,$mensajeNotificacion);
-
-
-	$consulta1 = "INSERT INTO notificaciones (mensaje,numero,estado,fecha,tipo,titulo,estado_mensaje)
-values('".$mensajeNotificacion."','$numeroCliente','Activo','2024-03-22','Notificaciones','Pago Parcial','PENDIENTE')";
-	$stmt1 = $mysqli->prepare($consulta1);
-
-	if (!$stmt1->execute()) {
-
-		echo trigger_error('The query execution failed; MySQL said (' . $stmt1->errno . ') ' . $stmt1->error, E_USER_ERROR);
-		exit;
-	}
-
-	mysqli_close($mysqli);
+    $mysqli = conectar_al_servidor();
+    $nombreEmpresa = obtenerNombreEmpresaPagos($mysqli);
+    cm_operacion_cerrar($mysqli);
+    $mensaje = "MUCHAS GRACIAS POR TU PAGO DE " . $Monto . " Gs. CORRESPONDIENTE A " . $Mensaje;
+    $mensaje .= $nombreEmpresa !== ""
+        ? " . " . $nombreEmpresa . " LE DESEA FELIZ RESTO DE JORNADA."
+        : " . LE DESEAMOS FELIZ RESTO DE JORNADA.";
+    cm_pago_encolar_notificacion($mensaje, $numeroCliente, "Pago Parcial");
 }
 
-
+function cm_pago_encolar_notificacion($mensaje, $numero, $titulo)
+{
+    $mysqli = conectar_al_servidor();
+    cm_operacion_sql($mysqli,
+        "INSERT INTO notificaciones (mensaje,numero,estado,fecha,tipo,titulo,estado_mensaje)
+         VALUES (?,?,'Activo','2024-03-22','Notificaciones',?,'PENDIENTE')",
+        "sss", array(substr(utf8_decode($mensaje),0,450), $numero, $titulo))->close();
+    cm_operacion_cerrar($mysqli);
+}
 
 /* INFORME COMISION DE COBRADORES */
 function comisioncobradoragrupado($fecha1, $fecha2, $condicion,$cod_local,$array_cod_filtro_cobrador_info_cobradores,$tipo_pago,$tipo_cuota)

@@ -4268,14 +4268,13 @@ function verificarPagos(){
 		ver_vetana_informativa("AGUARDE UN MOMENTO A QUE FINALIZE EL PROCESO ANTERIOR","abmpagos")
 		return;
 	}
-	controlInsercionsPagos="off"
-	var inptDeudaActualPagar = document.getElementById('inptDeudaActualCobro').value
-	var inptFechaPago=document.getElementById('inptFechaPago').value
-	var inptMontoaPagar=document.getElementById('inptMontoaPagar').value
-	var cuotanro=document.getElementById('inptCuotaCobro').value
-	var nrorecibo=document.getElementById('inptReciboCobro').value
-	var inptTotalInteresCobro=document.getElementById('inptTotalInteresCobro').value
-	var inptCuotaCobroCargoAdministrativo=document.getElementById('inptCuotaCobroCargoAdministrativo').value
+	var inptDeudaActualPagar = cmTextoOperacion(document.getElementById('inptDeudaActualCobro').value)
+	var inptFechaPago=cmTextoOperacion(document.getElementById('inptFechaPago').value)
+	var inptMontoaPagar=cmTextoOperacion(document.getElementById('inptMontoaPagar').value)
+	var cuotanro=cmTextoOperacion(document.getElementById('inptCuotaCobro').value)
+	var nrorecibo=cmTextoOperacion(document.getElementById('inptReciboCobro').value)
+	var inptTotalInteresCobro=cmTextoOperacion(document.getElementById('inptTotalInteresCobro').value)
+	var inptCuotaCobroCargoAdministrativo=cmTextoOperacion(document.getElementById('inptCuotaCobroCargoAdministrativo').value)
 	
 
 	if(idcajaApp==""){
@@ -4291,7 +4290,7 @@ function verificarPagos(){
 		ver_vetana_informativa("FALTO SELECCIONAR UNA CUENTA","abmpagos")
 		return
 	}
-	if(inptMontocrobrado==""){
+	if(inptMontoaPagar==""){
 		ver_vetana_informativa("FALTO INGRESAR EL MONTO","abmpagos")
 		return
 	}
@@ -4301,6 +4300,7 @@ function verificarPagos(){
 	}
 	
 	
+	controlInsercionsPagos="off";
 	abmpagos(idcajaApp,inptTotalInteresCobro,idCuenta,idVenta,inptMontoaPagar,inptDeudaActualPagar,inptFechaPago,cuotanro,nrorecibo,inptCuotaCobroCargoAdministrativo)
 	
 }
@@ -4315,19 +4315,21 @@ function abmpagos(codAperturaApp,totalInteres,cod_creditoFK,idCodVenta,Monto,tot
 			 datos.append("passu" , passuser)
 			 datos.append("navegador" , navegador)
 			 datos.append("funt", accion)
+			var referenciaPago = accion + ":" + (idCodVenta + ":" + cod_creditoFK);
+			datos.append("clave_operacion", cmClaveOperacion("pago-movil", referenciaPago));
 			 datos.append("cod_creditoFK" , cod_creditoFK)
 			 datos.append("cod_venta" , idCodVenta)
-			  datos.append("Monto" , Monto)
+			  datos.append("Monto" , cmTextoOperacion(Monto))
 			  datos.append("totalDeudaCuota" , totalDeudaCuota)
-			  datos.append("Fecha" , Fecha)
+			  datos.append("Fecha" , cmTextoOperacion(Fecha))
 			  datos.append("cuotanro" , cuotanro)
 			  datos.append("lot" , logPago)
 			  datos.append("lat" , latPago)
-			  datos.append("nrorecibo" , nrorecibo)
-			  datos.append("totalInteres" , totalInteres)
+			  datos.append("nrorecibo" , cmTextoOperacion(nrorecibo))
+			  datos.append("totalInteres" , cmTextoOperacion(totalInteres))
 			  datos.append("codAperturaApp" , codAperturaApp)
 			  datos.append("idClienteCuenta" , idClienteCuenta)
-			  datos.append("CargoAdministrativo" , CargoAdministrativo)		 
+			  datos.append("CargoAdministrativo" , cmTextoOperacion(CargoAdministrativo))		 
 			  datos.append("cod_tipoPagoFK" , "1")		 
 			
 					
@@ -4384,7 +4386,8 @@ try{
 			}
 		
 		if (Respuesta=="exito")
-			{	
+			{
+				cmFinalizarClave("pago-movil", referenciaPago);	
 
 ver_cerrar_abm_opciones_creditos("2"); 
 				ver_vetana_informativa("DATOS GUARDADOS...","alert")
@@ -4428,7 +4431,7 @@ buscarcuentaspagosrealizados(idCodVenta)
 			else
 			{
 			
-					 ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR","alert")
+					 ver_vetana_informativa(datos.mensaje || "LO SENTIMOS HA OCURRIDO UN ERROR","alert")
 
 			}
 			
@@ -4449,10 +4452,10 @@ buscarcuentaspagosrealizados(idCodVenta)
 //CARGAR PAGOS PARCIALES
 var controlInsercionsPagosParciales=true;
 function verificarCargarPagos(){
-	var inptMontoaCobrarPago = document.getElementById('inptMontoaCobrarPago').value
-	var inptFechaCobrarPago = document.getElementById('inptFechaCobrarPago').value
-	var inptNroRreciboPago = document.getElementById('inptNroRreciboPago').value
-	var CargoAdministrativo = document.getElementById('inptDiasAtrazadoCargarPagoCargoAdministrativo').value
+	var inptMontoaCobrarPago = cmTextoOperacion(document.getElementById('inptMontoaCobrarPago').value)
+	var inptFechaCobrarPago = cmTextoOperacion(document.getElementById('inptFechaCobrarPago').value)
+	var inptNroRreciboPago = cmTextoOperacion(document.getElementById('inptNroRreciboPago').value)
+	var CargoAdministrativo = cmTextoOperacion(document.getElementById('inptDiasAtrazadoCargarPagoCargoAdministrativo').value)
 	
 	
    if(controlInsercionsPagosParciales==false){
@@ -4475,7 +4478,7 @@ function verificarCargarPagos(){
 	}
 	var totaldeuda=document.getElementById("inptTotalDeudaCredito").value
 	totaldeuda=QuitarSeparadorMilValor(totaldeuda)
-	var cobrado=document.getElementById('inptMontoaCobrarPago').value
+	var cobrado=cmTextoOperacion(document.getElementById('inptMontoaCobrarPago').value)
     cobrado=QuitarSeparadorMilValor(cobrado)
     CargoAdministrativo=QuitarSeparadorMilValor(CargoAdministrativo)
 	// cobrado = cobrado + CargoAdministrativo;
@@ -4502,18 +4505,20 @@ function abmcargarpagos(codAperturaApp,cod_venta,Monto,fecha,nrorecibo,CargoAdmi
 			 datos.append("passu" , passuser)
 			 datos.append("navegador" , navegador)
 			 datos.append("funt", accion)
+			var referenciaPago = accion + ":" + (cod_venta);
+			datos.append("clave_operacion", cmClaveOperacion("pago-movil", referenciaPago));
 			 datos.append("cod_venta" , cod_venta)
-			  datos.append("Monto" , Monto)
-			  datos.append("fecha" , fecha)
+			  datos.append("Monto" , cmTextoOperacion(Monto))
+			  datos.append("fecha" , cmTextoOperacion(fecha))
 			   datos.append("lot" , logPago)
 			  datos.append("lat" , latPago)
-			  datos.append("nrorecibo" , nrorecibo)
+			  datos.append("nrorecibo" , cmTextoOperacion(nrorecibo))
 			 datos.append("codAperturaApp" , codAperturaApp)
 			 datos.append("tipo" , "1")
 			 datos.append("nrocuenta" , "")
 			 datos.append("banco" , "")
 			 datos.append("nroboleta" , "")
-			 datos.append("CargoAdministrativo" , CargoAdministrativo)
+			 datos.append("CargoAdministrativo" , cmTextoOperacion(CargoAdministrativo))
 			 datos.append("cod_tipoPagoFK" , "1")
 					
 			var OpAjax= $.ajax({
@@ -4569,7 +4574,8 @@ controlInsercionsPagosParciales=true;
 			}
 		
 		if (Respuesta=="exito")
-			{					 
+			{
+				cmFinalizarClave("pago-movil", referenciaPago);					 
 				ver_vetana_informativa("DATOS GUARDADOS...","alert")
 			ver_cerrar_vista_opciones_pago("2")
 			document.getElementById('inptDiasAtrazadoCargarPagoCargoAdministrativo').value="";
@@ -4613,7 +4619,7 @@ buscarcuentaspagosrealizados(cod_venta)
 			else
 			{
 			
-					 ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR","alert")
+					 ver_vetana_informativa(datos.mensaje || "LO SENTIMOS HA OCURRIDO UN ERROR","alert")
 
 			}
 			
@@ -4641,13 +4647,13 @@ buscarcuentaspagosrealizados(cod_venta)
 //CARGAR PAGOS PARCIALES TIPO
 var controlInsercionsPagosParcialesTipo=true;
 function verificarCargarPagosTipo(){
-	var inptSelectTipoPagoParcial = document.getElementById('inptSelectTipoPagoParcial').value
-	var inptMontoAgregarTipoPagoParcial = document.getElementById('inptMontoAgregarTipoPagoParcial').value
-	var inptMontoAgregarTipoPagoParcialCargoAdministrativo = document.getElementById('inptMontoAgregarTipoPagoParcialCargoAdministrativo').value
-	var inptNroCuentaTipoPagoParcial = document.getElementById('inptNroCuentaTipoPagoParcial').value
-	var inptBancoTipoPagoParcial = document.getElementById('inptBancoTipoPagoParcial').value
-	var inptNroBoletaTipoPagoParcial = document.getElementById('inptNroBoletaTipoPagoParcial').value
-	var inptNroRreciboPagoTipoParcial = document.getElementById('inptNroRreciboPagoTipoParcial').value
+	var inptSelectTipoPagoParcial = cmTextoOperacion(document.getElementById('inptSelectTipoPagoParcial').value)
+	var inptMontoAgregarTipoPagoParcial = cmTextoOperacion(document.getElementById('inptMontoAgregarTipoPagoParcial').value)
+	var inptMontoAgregarTipoPagoParcialCargoAdministrativo = cmTextoOperacion(document.getElementById('inptMontoAgregarTipoPagoParcialCargoAdministrativo').value)
+	var inptNroCuentaTipoPagoParcial = cmTextoOperacion(document.getElementById('inptNroCuentaTipoPagoParcial').value)
+	var inptBancoTipoPagoParcial = cmTextoOperacion(document.getElementById('inptBancoTipoPagoParcial').value)
+	var inptNroBoletaTipoPagoParcial = cmTextoOperacion(document.getElementById('inptNroBoletaTipoPagoParcial').value)
+	var inptNroRreciboPagoTipoParcial = cmTextoOperacion(document.getElementById('inptNroRreciboPagoTipoParcial').value)
 	
 	
    if(controlInsercionsPagosParcialesTipo==false){
@@ -4675,30 +4681,18 @@ function verificarCargarPagosTipo(){
 		return
 	}
 	
-	if(inptNroCuentaTipoPagoParcial==""){
-		ver_vetana_informativa("FALTO INGRESAR EL NÚMERO DE CUENTA","abmpagos")
-		return
-	}
-	
-	if(inptBancoTipoPagoParcial==""){
-		ver_vetana_informativa("FALTO INGRESAR EL BANCO","abmpagos")
-		return
-	}
 	
 	
-	if(inptNroBoletaTipoPagoParcial==""){
-		ver_vetana_informativa("FALTO INGRESAR EL NUMERO DE BOLETA","abmpagos")
-		return
-	}
+	
 	
 	
 	var totaldeuda=document.getElementById("inptTotalDeudaCredito").value
 	totaldeuda=QuitarSeparadorMilValor(totaldeuda)
-	var cobrado=document.getElementById('inptMontoAgregarTipoPagoParcial').value
-	var CargoAdministrativo=document.getElementById('inptMontoAgregarTipoPagoParcialCargoAdministrativo').value
+	var cobrado=cmTextoOperacion(document.getElementById('inptMontoAgregarTipoPagoParcial').value)
+	var CargoAdministrativo=cmTextoOperacion(document.getElementById('inptMontoAgregarTipoPagoParcialCargoAdministrativo').value)
     cobrado=QuitarSeparadorMilValor(cobrado)
     CargoAdministrativo=QuitarSeparadorMilValor(CargoAdministrativo)
-	cobrado = cobrado + CargoAdministrativo;
+	cobrado = Number(cobrado) + Number(CargoAdministrativo);
 	if(Number(cobrado)>Number(totaldeuda)){
 		ver_vetana_informativa("EL MONTO NO PUEDE SER SUPERIOR A LA DEUDA","abmpagos")
 		controlInsercionsPagosParcialesTipo=true;
@@ -4720,17 +4714,19 @@ function abmcargarpagostipo(codAperturaApp,cod_venta,Monto,nrorecibo,cod_tipo,nr
 			 datos.append("passu" , passuser)
 			 datos.append("navegador" , navegador)
 			 datos.append("funt", accion)
+			var referenciaPago = accion + ":" + (cod_venta);
+			datos.append("clave_operacion", cmClaveOperacion("pago-movil", referenciaPago));
 			 datos.append("cod_venta" , cod_venta)
-			  datos.append("Monto" , Monto)
+			  datos.append("Monto" , cmTextoOperacion(Monto))
 			   datos.append("lot" , logPago)
 			  datos.append("lat" , latPago)
-			  datos.append("nrorecibo" , nrorecibo)
+			  datos.append("nrorecibo" , cmTextoOperacion(nrorecibo))
 			 datos.append("codAperturaApp" , codAperturaApp)
 			 datos.append("cod_tipo" , cod_tipo)
-			 datos.append("nrocuenta" , nrocuenta)
-			 datos.append("banco" , banco)
-			 datos.append("nroboleta" , nroboleta)
-			 datos.append("CargoAdministrativo" , CargoAdministrativo)
+			 datos.append("nrocuenta" , cmTextoOperacion(nrocuenta))
+			 datos.append("banco" , cmTextoOperacion(banco))
+			 datos.append("nroboleta" , cmTextoOperacion(nroboleta))
+			 datos.append("CargoAdministrativo" , cmTextoOperacion(CargoAdministrativo))
 			 datos.append("cod_tipoPagoFK" , "1")
 					
 			var OpAjax= $.ajax({
@@ -4786,7 +4782,8 @@ controlInsercionsPagosParcialesTipo=true;
 			}
 		
 		if (Respuesta=="exito")
-			{					 
+			{
+				cmFinalizarClave("pago-movil", referenciaPago);					 
 				ver_vetana_informativa("DATOS GUARDADOS...","alert")
 			ver_cerrar_vista_opciones_pago_tipo_parcial("2")
 			
@@ -4837,7 +4834,7 @@ buscarcuentaspagosrealizados(cod_venta)
 			else
 			{
 			
-					 ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR","alert")
+					 ver_vetana_informativa(datos.mensaje || "LO SENTIMOS HA OCURRIDO UN ERROR","alert")
 
 			}
 			
@@ -4915,18 +4912,18 @@ function verificarPagosTipo(){
 		return;
 	}
 	
-	var inptDeudaActualPagarTipo = document.getElementById('inptDeudaActualCobro').value
-	var inptFechaPagoTipo=document.getElementById('inptFechaPagoTipo').value
-	var inptMontoaPagarTipo=document.getElementById('inptMontoaPagarTipo').value
-	var inptCuotaCobroCargoAdministrativoTipo=document.getElementById('inptCuotaCobroCargoAdministrativoTipo').value
-	var inptCuotaCobroTipo=document.getElementById('inptCuotaCobroTipo').value
-	var inptReciboCobroTipo=document.getElementById('inptReciboCobroTipo').value
-	var inptTotalInteresCobroTipo=document.getElementById('inptTotalInteresCobroTipo').value
+	var inptDeudaActualPagarTipo = cmTextoOperacion(document.getElementById('inptDeudaActualCobro').value)
+	var inptFechaPagoTipo=cmTextoOperacion(document.getElementById('inptFechaPagoTipo').value)
+	var inptMontoaPagarTipo=cmTextoOperacion(document.getElementById('inptMontoaPagarTipo').value)
+	var inptCuotaCobroCargoAdministrativoTipo=cmTextoOperacion(document.getElementById('inptCuotaCobroCargoAdministrativoTipo').value)
+	var inptCuotaCobroTipo=cmTextoOperacion(document.getElementById('inptCuotaCobroTipo').value)
+	var inptReciboCobroTipo=cmTextoOperacion(document.getElementById('inptReciboCobroTipo').value)
+	var inptTotalInteresCobroTipo=cmTextoOperacion(document.getElementById('inptTotalInteresCobroTipo').value)
 	
-	var inptSelectTipoPago=document.getElementById('inptSelectTipoPago').value
-	var inptNroCuentaTipoPago=document.getElementById('inptNroCuentaTipoPago').value
-	var inptBancoTipoPago=document.getElementById('inptBancoTipoPago').value
-	var inptNroBoletaTipoPago=document.getElementById('inptNroBoletaTipoPago').value
+	var inptSelectTipoPago=cmTextoOperacion(document.getElementById('inptSelectTipoPago').value)
+	var inptNroCuentaTipoPago=cmTextoOperacion(document.getElementById('inptNroCuentaTipoPago').value)
+	var inptBancoTipoPago=cmTextoOperacion(document.getElementById('inptBancoTipoPago').value)
+	var inptNroBoletaTipoPago=cmTextoOperacion(document.getElementById('inptNroBoletaTipoPago').value)
 	
 
 	if(idcajaApp==""){
@@ -4956,20 +4953,8 @@ function verificarPagosTipo(){
 		return
 	}
 	
-	if(inptNroCuentaTipoPago=="" && inptSelectTipoPago!="1"){
-		ver_vetana_informativa("FALTO INGRESAR EL NÚMERO DE CUENTA","abmpagos")
-		return
-	}
 	
-	if(inptBancoTipoPago==""){
-		ver_vetana_informativa("FALTO INGRESAR EL BANCO","abmpagos")
-		return
-	}
 	
-	if(inptNroBoletaTipoPago==""){
-		ver_vetana_informativa("FALTO INGRESAR EL BANCO","abmpagos")
-		return
-	}
 	
 	controlInsercionsPagosTipo="off"
 	
@@ -4987,23 +4972,25 @@ function abmpagostipo(codAperturaApp,totalInteres,cod_creditoFK,idCodVenta,Monto
 			 datos.append("passu" , passuser)
 			 datos.append("navegador" , navegador)
 			 datos.append("funt", accion)
+			var referenciaPago = accion + ":" + (idCodVenta + ":" + cod_creditoFK);
+			datos.append("clave_operacion", cmClaveOperacion("pago-movil", referenciaPago));
 			 datos.append("cod_creditoFK" , cod_creditoFK)
 			 datos.append("cod_venta" , idCodVenta)
-			  datos.append("Monto" , Monto)
+			  datos.append("Monto" , cmTextoOperacion(Monto))
 			  datos.append("totalDeudaCuota" , totalDeudaCuota)
-			  datos.append("Fecha" , Fecha)
+			  datos.append("Fecha" , cmTextoOperacion(Fecha))
 			  datos.append("cuotanro" , cuotanro)
 			  datos.append("lot" , logPago)
 			  datos.append("lat" , latPago)
-			  datos.append("nrorecibo" , nrorecibo)
-			  datos.append("totalInteres" , totalInteres)
+			  datos.append("nrorecibo" , cmTextoOperacion(nrorecibo))
+			  datos.append("totalInteres" , cmTextoOperacion(totalInteres))
 			  datos.append("codAperturaApp" , codAperturaApp)
 			  datos.append("tipo" , tipo)
-			  datos.append("nrocuenta" , nrocuenta)
-			  datos.append("banco" , banco)
-			  datos.append("nroboleta" , nroboleta)
+			  datos.append("nrocuenta" , cmTextoOperacion(nrocuenta))
+			  datos.append("banco" , cmTextoOperacion(banco))
+			  datos.append("nroboleta" , cmTextoOperacion(nroboleta))
 			  datos.append("idClienteCuenta" , idClienteCuenta)
-			  datos.append("CargoAdministrativo" , CargoAdministrativo)		 
+			  datos.append("CargoAdministrativo" , cmTextoOperacion(CargoAdministrativo))		 
 			
 					
 			var OpAjax= $.ajax({
@@ -5059,7 +5046,8 @@ try{
 			}
 		
 		if (Respuesta=="exito")
-			{	
+			{
+				cmFinalizarClave("pago-movil", referenciaPago);	
 
 ver_cerrar_abm_opciones_creditos("2"); 
 ver_cerrar_abm_opciones_creditos_tipo("2"); 
@@ -5120,7 +5108,7 @@ buscarcuentaspagosrealizados(idCodVenta)
 			else
 			{
 			
-					 ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR","alert")
+					 ver_vetana_informativa(datos.mensaje || "LO SENTIMOS HA OCURRIDO UN ERROR","alert")
 
 			}
 			
@@ -6629,28 +6617,20 @@ function verclienteenventa(){
 
 function verificarcamposVenta(){
 	
-	var inptNroventa=document.getElementById('inptNroventa').value
-	var inptClienteVenta=document.getElementById('inptClienteVenta').value
-	var inptEntregaPapo=document.getElementById('inptEntregaPapo').value
+	var inptNroventa=cmTextoOperacion(document.getElementById('inptNroventa').value)
+	var inptClienteVenta=cmTextoOperacion(document.getElementById('inptClienteVenta').value)
+	var inptEntregaPapo=cmTextoOperacion(document.getElementById('inptEntregaPapo').value) || '0'
 	var inptTotalVentaPagos=document.getElementById('inptTotalVentaPagos').value
 	var inptTotalVentaPagosb=document.getElementById('inptTotalVentaPagosb').value
-	var inptNroCuotasPagos=document.getElementById('inptNroCuotasPagos').value
-	var inptMontoPagoOpciones=document.getElementById('inptMontoPagoOpciones').value
-	var inptFechaInicioPapo=document.getElementById('inptFechaInicioPapo').value
+	var inptNroCuotasPagos=cmTextoOperacion(document.getElementById('inptNroCuotasPagos').value)
+	var inptMontoPagoOpciones=cmTextoOperacion(document.getElementById('inptMontoPagoOpciones').value)
+	var inptFechaInicioPapo=cmTextoOperacion(document.getElementById('inptFechaInicioPapo').value)
 	var inptSeleccTipoVenta=document.getElementById('inptSeleccTipoVenta').value
-	var inputSelectMetodoCambio=document.getElementById('inputSelectMetodoCambio').value
-	var inptEntregaCobrado=document.getElementById('inptPagoVentaPagosb').value
+	var inputSelectMetodoCambio=cmTextoOperacion(document.getElementById('inputSelectMetodoCambio').value)
+	var inptEntregaCobrado=cmTextoOperacion(document.getElementById('inptPagoVentaPagosb').value) || '0'
 	
   if(inptSeleccTipoVenta=="CREDITO"){
-	   if(inptEntregaCobrado==""){
-	ver_vetana_informativa("FALTO INGRESAR EL PAGO INICIAL","#")
-	  return false;
-  }
-   if(inptEntregaPapo==""){
-	ver_vetana_informativa("FALTO INGRESAR LA ENTREGA","#")
-	  return false;
-  }
-  if(inptNroCuotasPagos==""){
+	   if(inptNroCuotasPagos==""){
 	ver_vetana_informativa("FALTO INGRESAR EL NRO DE CUOTAS","#")
 	  return false;
   }
@@ -6687,9 +6667,13 @@ function verificarcamposVenta(){
 }
 
 
+var cmVentaMovilPendiente = false;
+
 function abmVentas(idclienteVenta,cod_cobrador,idvendedor1,idvendedor2,tipoventa,metodo,nroventa,entrega,total,totalb,nrocuota,monto,fecha,EntregaCobrado,accion){
 	
 	
+	if (cmVentaMovilPendiente) return;
+	cmVentaMovilPendiente = true;
 	verCerrarVentanaCargando("1")
 	  var datos = new FormData();
 	 var nro=0;
@@ -6714,6 +6698,9 @@ function abmVentas(idclienteVenta,cod_cobrador,idvendedor1,idvendedor2,tipoventa
 			 datos.append("passu" , passuser)
 			 datos.append("navegador" , navegador)
 			 datos.append("funt", accion)
+			 datos.append("codAperturaApp", cmTextoOperacion(idcajaApp));
+			 datos.append("cod_local", cmTextoOperacion(cod_localFKUSer));
+			 datos.append("idempotency_key", cmClaveOperacion("venta-movil", nroventa));
 			 datos.append("nrodetalle", nro)
 			 datos.append("idclienteVenta" , idclienteVenta)
 			 datos.append("idCobradorVenta" , idCobradorVenta)
@@ -6743,6 +6730,7 @@ function abmVentas(idclienteVenta,cod_cobrador,idvendedor1,idvendedor2,tipoventa
 			contentType: false,
 			processData: false,
 				error: function(jqXHR, textstatus, errorThrowm){
+						cmVentaMovilPendiente = false;
 						verCerrarVentanaCargando("")
 					 ver_vetana_informativa("ERROR DE CONECCIÓN")
 
@@ -6750,12 +6738,17 @@ function abmVentas(idclienteVenta,cod_cobrador,idvendedor1,idvendedor2,tipoventa
 			},
 			success: function(responseText)
 			{
+				 cmVentaMovilPendiente = false;
 			  	 verCerrarVentanaCargando("")
 			Respuesta=responseText;			
 				console.log(Respuesta)
 		try{
 				var datos = $.parseJSON(Respuesta); 
-          Respuesta=datos["1"];  
+          Respuesta=datos["1"];
+			if (Respuesta !== "exito" && datos.mensaje) {
+				ver_vetana_informativa(datos.mensaje, "#");
+				return false;
+			}  
 		 
 
 		 if (Respuesta=="UI")
@@ -6793,6 +6786,7 @@ function abmVentas(idclienteVenta,cod_cobrador,idvendedor1,idvendedor2,tipoventa
 			{
 		
 		
+	cmFinalizarClave("venta-movil", nroventa);
 	deudaActual=datos["4"];
 	paginaticket=datos["5"];
 	cuotasNro=datos["6"];
@@ -7068,7 +7062,14 @@ function QuitarSeparadorMilValor(inputs){
 }
 function separadordemiles(input){
 	
-	var num=input.value.replace(/\./g,'');
+	var num = cmTextoOperacion(input.value);
+if (num === '') {
+	input.value = '';
+	return;
+}
+if (/^\d{1,3}(?:[. \u00a0\u202f]\d{3})+(?:,\d+)?$/.test(num)) {
+	num = num.replace(/[. \u00a0\u202f]/g, '');
+}
 	if(!isNaN(num)){
 	var num2 = num.toString().split('.');
 var thousands = num2[0].split('').reverse().join('').match(/.{1,3}/g).join('.');
@@ -7086,7 +7087,8 @@ var answer =  thousands.split('').reverse().join('')+decimals;
 }
 function separadordemilesnumero(input){
 	
-	var num=input.toString().replace(/\./g,'');
+	var num = cmTextoOperacion(input).replace(/\./g,'');
+	if (num === '') return '';
 	if(!isNaN(num)){
 	var num2 = num.toString().split('.');
 var thousands = num2[0].split('').reverse().join('').match(/.{1,3}/g).join('.');
@@ -7278,15 +7280,9 @@ function quitarPagooffline(){
 	 document.getElementById('btnquitarPagooffline').style.display='none'
 }
 
-function guardarEstePagoOffline(){
-	 var monto=$(elementoPagoOffline).children('td[id="td_1"]').html();
-	  var fecha=$(elementoPagoOffline).children('td[id="td_2"]').html();
-	  var idventa=$(elementoPagoOffline).children('td[id="td_3"]').html();
-	  var nrorecibo=$(elementoPagoOffline).children('td[id="td_5"]').html();
-	  abmcargarpagosoffline(idventa,monto,fecha,nrorecibo,1,1)
-	   document.getElementById('btnGuardarPagoOnline').style.display='none'
+function guardarEstePagoOffline() {
+    if (elementoPagoOffline) cmSincronizarPagosMoviles([elementoPagoOffline]);
 }
-
 
 /*MODO SIN CONEXION*/
  function vercerrarrmodosinconexion(d){
@@ -7875,7 +7871,7 @@ ver_cerrar_abm_creditos("2")
 
 //tipo pago parcial sin conexion
 function cargarPagoSinConexionTipoParcial2(){
-	if(document.getElementById("inptMontoAgregarTipoPagoParcialOffline").value=="" || document.getElementById("inptMontoAgregarTipoPagoParcialOffline").value==0 || document.getElementById("inptMontoAgregarTipoPagoParcialOfflineCargoAdmin").value=="" || document.getElementById("inptMontoAgregarTipoPagoParcialOfflineCargoAdmin").value==0){
+	if(document.getElementById("inptMontoAgregarTipoPagoParcialOffline").value=="" || document.getElementById("inptMontoAgregarTipoPagoParcialOffline").value==0){
 		return
 	}
 	
@@ -7886,18 +7882,6 @@ function cargarPagoSinConexionTipoParcial2(){
 	 
 	 if(tipo == ""){
 		 ver_vetana_informativa("FALTÓ SELECCIONAR EL TIPO","alert")
-		 return;
-	 }
-	 if(nrocuenta == ""){
-		 ver_vetana_informativa("FALTÓ INGRESAR EL NÚMERO DE CUENTA","alert")
-		 return;
-	 }
-	 if(banco == ""){
-		 ver_vetana_informativa("FALTÓ INGRESAR EL BANCO","alert")
-		 return;
-	 }
-	 if(nroboleta == ""){
-		 ver_vetana_informativa("FALTÓ INGRESAR EL NÚMERO DE BOLETA","alert")
 		 return;
 	 }
 	
@@ -8064,7 +8048,7 @@ document.getElementById('inptMontoAgregarTipoPagoParcialOfflineCargoAdmin').valu
 }
 //pago parcial sin conexion
 function cargarPagoSinConexionTipoParcial1(){
-	if(document.getElementById("inptMontoaCobrarPago").value=="" || document.getElementById("inptMontoaCobrarPago").value==0 || document.getElementById("inptDiasAtrazadoCargarPagoCargoAdministrativo").value=="" || document.getElementById("inptDiasAtrazadoCargarPagoCargoAdministrativo").value==0){
+	if(document.getElementById("inptMontoaCobrarPago").value=="" || document.getElementById("inptMontoaCobrarPago").value==0){
 		return
 	}
 	
@@ -8922,193 +8906,94 @@ var ficha=pagina;
 }
 
 
-var datosPagosOffline=new Array()
-var totalRegistroPagosOffline;
-var RegistroCargadoMasivo=0;
-var controlSincronizacion=true
-function enviarpagosonline(){
-	if(idcajaApp==""){
-		ver_vetana_informativa("FALTO INICIALIZAR UN CAJA","abmpagos")
-		return
-	}
-	if(controlSincronizacion==true){
-	 controlSincronizacion=false
-	 totalRegistroPagosOffline=0
-	 RegistroCargadoMasivo=0
-	 $("tr[id=pagos_offline]").each(function(i, elementohtml){
-	
-		 var codVenta= $(elementohtml).children('td[id="td_3"]').html();
-		 datosPagosOffline.push(codVenta)
-	  totalRegistroPagosOffline=totalRegistroPagosOffline+1;
-	   });
-	   	if (totalRegistroPagosOffline == 0) {
-		
-   ver_vetana_informativa("NO SE ENCONTRARO REGISTROS")
-   return;
-}
-	
-	procesarpagosoffline()
-	}else{
-		 ver_vetana_informativa("NO SE PUEDE REALIZAR ESTA ACCIÓN")
-	}
-}
-function procesarpagosoffline(){
-	
-	
-	 var pagina=""
-     if(RegistroCargadoMasivo < totalRegistroPagosOffline){
-		 
-		 var CodVenta=datosPagosOffline[RegistroCargadoMasivo]
-	
-		 $("tr[name=pagos_offline_"+CodVenta+"]").each(function(i, elementohtml){
-	
-		 var pago= $(elementohtml).children('td[id="td_8"]').html();
-		 var codVenta= $(elementohtml).children('td[id="td_3"]').html();
-		 var fecha= $(elementohtml).children('td[id="td_2"]').html();
-		 var accion= $(elementohtml).children('td[id="td_5"]').html();
-		 var nrorecibo= $(elementohtml).children('td[id="td_6"]').html();
-		 
-		 var tipo= $(elementohtml).children('td[id="td_22"]').html();
-		 var nrocuenta= $(elementohtml).children('td[id="td_23"]').html();
-		 var banco= $(elementohtml).children('td[id="td_24"]').html();
-		 var nroboleta= $(elementohtml).children('td[id="td_25"]').html();
-		 var CargoAdministrativo= $(elementohtml).children('td[id="td_26"]').html();
-		 
-		 
-		 
-		  RegistroCargadoMasivo=RegistroCargadoMasivo+1;
-		 if(document.getElementById("tb_pagos_offline_"+codVenta).style.backgroundColor!="rgb(63, 81, 181)"){
-		 document.getElementById("tb_pagos_offline_"+codVenta).style='background-color:#3F51B5;color:#fff'
-		 abmcargarpagosoffline(idcajaApp,codVenta,pago,fecha,nrorecibo,tipo,nrocuenta,banco,nroboleta,CargoAdministrativo,accion)
-		 }else{
-			 procesarpagosoffline()
-		 }
-	 
-	   });
-		  
-	 }	else{
-		 controlSincronizacion=true
-       var listapagos=document.getElementById("divPagosBuscadoSinConexionListado").innerHTML
-        localStorage.setItem("pagosoffline", listapagos);
-		
-		 ver_vetana_informativa("DATOS SINCRONIZADO CORRECTAMENTE")
-	 } 
-	 
-	 
-	 }
-	 
-	 
-function abmcargarpagosoffline(codAperturaApp,cod_venta,Monto,fecha,nrorecibo,tipo,nrocuenta,banco,nroboleta,CargoAdministrativo,accion){
+var controlSincronizacion = true;
 
-	obtener_datos_user()
-	  var datos = new FormData();
-			 datos.append("useru" , userid)
-			 datos.append("passu" , passuser)
-			 datos.append("navegador" , navegador)
-			 datos.append("funt", accion)
-			 datos.append("cod_venta" , cod_venta)
-			  datos.append("Monto" , Monto)
-			  datos.append("fecha" , fecha)
-			 datos.append("lot" , logPago)
-			  datos.append("lat" , latPago)
-			  datos.append("nrorecibo" , nrorecibo)
-			  datos.append("codAperturaApp" , codAperturaApp)
-			  datos.append("tipo" , tipo)
-			  datos.append("nrocuenta" , nrocuenta)
-			  datos.append("banco" , banco)
-			  datos.append("nroboleta" , nroboleta)
-			  datos.append("totalDeudaCuota" , 0)
-			  datos.append("CargoAdministrativo" , CargoAdministrativo)
-			
-					
-			var OpAjax= $.ajax({
-			
-			data: datos,
-			url: "/GoodVentaElectroCasaMaric/php/abmpagos.php",
-			type:"post",
-	        cache:false,
-			contentType: false,
-			processData: false,
-				error: function(jqXHR, textstatus, errorThrowm){
-					
-					 document.getElementById("tb_pagos_offline_"+cod_venta).style='background-color:red;color:#fff'
-procesarpagosoffline()
-					 return false;
-			},
-			success: function(responseText)
-			{
-			  
-			Respuesta=responseText;			
-				console.log(Respuesta)
-	
-	
-	try{
-				var datos = $.parseJSON(Respuesta); 
-          Respuesta=datos["1"];  
-		
-		  if (Respuesta=="usuarioincorrecto")
-			{
-				window.location="/GoodVentaElectroCasaMaric/login.html";
-				ver_vetana_informativa("USUARIO INCORRECTO VUELVA A INICIAR SESION...","alert")
-						return false;
-				} 
-			if (Respuesta=="bajonivel")
-			{
-		
-				ver_vetana_informativa("NO PUEDES REALIZAR ESTA ACCIÓN...","alert")
-						return false;
-					} 
-			
-			if (Respuesta=="camposvacio")
-			{
-		
-				ver_vetana_informativa("FALTO INGRESAR ALGUNOS CAMPOS...","alert")
-						return false;
-				}
-			if (Respuesta=="duplicado")
-			{
-		ver_vetana_informativa("YA EXISTE UN REGISTRO SIMILAR...","alert")
-						return false;
-			}
-		
-		if (Respuesta=="exito")
-			{					 
-			//	$("table[id=tb_pagos_offline_"+cod_venta+"]").remove()
-	editarestadoCobro(cod_venta)
-	procesarpagosoffline()
-
-			}
-			else
-			{
-			
-					 
-					 document.getElementById("tb_pagos_offline_"+cod_venta).style='background-color:red;color:#fff'
-procesarpagosoffline()
-			}
-			
-		
-          }catch(error){
-			  	 document.getElementById("tb_pagos_offline_"+cod_venta).style='background-color:red;color:#fff'
-		procesarpagosoffline()
-				
-					
-				}
-	
-	
-	
-		
-		 
-			
-			
-		 
-					
-			}
-			});
-				
-	
+function enviarpagosonline() {
+    var listado = document.getElementById("divPagosBuscadoSinConexionListado");
+    cmSincronizarPagosMoviles(Array.prototype.slice.call(listado.querySelectorAll("tr[id=pagos_offline]")));
 }
 
-
+function cmSincronizarPagosMoviles(filas) {
+    if (!cmTextoOperacion(idcajaApp)) {
+        ver_vetana_informativa("FALTO INICIALIZAR UNA CAJA", "abmpagos");
+        return;
+    }
+    if (!controlSincronizacion) return;
+    var listado = document.getElementById("divPagosBuscadoSinConexionListado");
+    var pendientes = filas.filter(function (fila) {
+        return cmTextoOperacion($(fila).children("td[id=td_21]").text()) === "Sin Migrar";
+    });
+    if (!pendientes.length) {
+        ver_vetana_informativa("NO HAY PAGOS PENDIENTES");
+        return;
+    }
+    controlSincronizacion = false;
+    var fallidos = 0;
+    var indice = 0;
+    function siguiente() {
+        if (indice === pendientes.length) {
+            controlSincronizacion = true;
+            ver_vetana_informativa(fallidos ? "HAY PAGOS PENDIENTES DE SINCRONIZACION" : "DATOS SINCRONIZADOS CORRECTAMENTE");
+            return;
+        }
+        var fila = pendientes[indice++];
+        function leer(numero) {
+            return cmTextoOperacion($(fila).children("td[id=td_" + numero + "]").text());
+        }
+        var clave = fila.getAttribute("data-clave-pago");
+        if (!clave) {
+            var referencia = [leer(3), leer(2), leer(4), leer(6), indice].join("|");
+            clave = cmClaveOperacion("pago-movil-offline", referencia);
+            fila.setAttribute("data-clave-pago", clave);
+        }
+        var aperturaPago = fila.getAttribute("data-apertura-pago");
+        if (!aperturaPago) {
+            aperturaPago = cmTextoOperacion(idcajaApp);
+            fila.setAttribute("data-apertura-pago", aperturaPago);
+        }
+        try {
+            localStorage.setItem("pagosoffline", listado.innerHTML);
+        } catch (error) {
+            controlSincronizacion = true;
+            ver_vetana_informativa("NO SE PUDO GUARDAR LA CONFIRMACION LOCAL DEL PAGO");
+            return;
+        }
+        obtener_datos_user();
+        var confirmado = false;
+        var tabla = $(fila).closest("table");
+        tabla.css({backgroundColor: "#3f51b5", color: "#fff"});
+        $.ajax({
+            url: "/GoodVentaElectroCasaMaric/php/abmpagos.php",
+            type: "POST",
+            dataType: "json",
+            data: {useru: userid, passu: passuser, navegador: navegador, funt: "cargarpagooffline",
+                cod_venta: leer(3), Monto: leer(8), fecha: leer(2), nrorecibo: leer(6),
+                tipo: leer(22), nrocuenta: leer(23), banco: leer(24), nroboleta: leer(25),
+                CargoAdministrativo: leer(26), codAperturaApp: aperturaPago, lat: latPago, lot: logPago,
+                clave_operacion: clave},
+            success: function (respuesta) {
+                confirmado = respuesta && respuesta["1"] === "exito";
+            },
+            complete: function () {
+                if (confirmado) {
+                    $(fila).children("td[id=td_21]").text("Confirmado");
+                } else {
+                    fallidos++;
+                    tabla.css({backgroundColor: "red", color: "#fff"});
+                }
+                try {
+                    localStorage.setItem("pagosoffline", listado.innerHTML);
+                } catch (error) {
+                    controlSincronizacion = true;
+                    ver_vetana_informativa("NO SE PUDO GUARDAR LA CONFIRMACION LOCAL DEL PAGO");
+                    return;
+                }
+                siguiente();
+            }
+        });
+    }
+    siguiente();
+}
 
  function vercerrarrecalendarizar(d){
 	document.getElementById('divReCalendarizar').style.display='none'
@@ -9454,20 +9339,7 @@ if (auditoriapago == "undefined" || auditoriapago == "" || auditoriapago == "Nul
 
 
 
-function editarestadoCobro(CodVenta){
-	 $("tr[name=pagos_offline_"+CodVenta+"]").each(function(i, elementohtml){
-	
-		 var estado= $(elementohtml).children('td[id="td_21"]').html();
-		
-		if(estado=="Sin Migrar"){
-		$(elementohtml).children('td[id="td_21"]').text("Confirmado");	
-		}
-	   });
-}
-
-
-	
-	function VaciarListado(){
+function VaciarListado(){
 	 
 	var estado="";
 	var Control="";

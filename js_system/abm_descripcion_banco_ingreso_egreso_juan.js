@@ -1802,19 +1802,19 @@ function abmTipoPagosVentaContado(idVentaFK) {
 	   
 	   datos.append("monto"+control, monto)
 	   
-	   var MontoDeposito=$(elementohtml).children('td[id="td_datos_4"]').html();
+	   var MontoDeposito=$(elementohtml).children('td[id="td_datos_4"]').text();
 	   datos.append("MontoDeposito"+control, MontoDeposito)
 	   
-	   var MotivoDeposito=$(elementohtml).children('td[id="td_datos_5"]').html();
+	   var MotivoDeposito=$(elementohtml).children('td[id="td_datos_5"]').text();
 	   datos.append("MotivoDeposito"+control, MotivoDeposito)
 	   
-	   var nroCuentaDeposito=$(elementohtml).children('td[id="td_datos_6"]').html();
+	   var nroCuentaDeposito=$(elementohtml).children('td[id="td_datos_6"]').text();
 	   datos.append("nroCuentaDeposito"+control, nroCuentaDeposito)
 	   
-	   var BancoDeposito=$(elementohtml).children('td[id="td_datos_7"]').html();
+	   var BancoDeposito=$(elementohtml).children('td[id="td_datos_7"]').text();
 	   datos.append("BancoDeposito"+control, BancoDeposito)
 	   
-	   var NroBoletaDeposito=$(elementohtml).children('td[id="td_datos_8"]').html();
+	   var NroBoletaDeposito=$(elementohtml).children('td[id="td_datos_8"]').text();
 	   datos.append("NroBoletaDeposito"+control, NroBoletaDeposito)
 	   
 	   var valor=$(elementohtml).children('td[id="td_datos_9"]').html();
@@ -1836,6 +1836,7 @@ function abmTipoPagosVentaContado(idVentaFK) {
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "cargartipospagosventas")
+	datos.append("idempotency_key", cmClaveOperacion("pago-contado-metodos", idVentaFK));
 	datos.append("idventa_fk", idVentaFK)
     datos.append("codcaja", cajapredeterminada)
     datos.append("codApertura", idabmAperturacierrecaja)
@@ -1859,8 +1860,9 @@ function abmTipoPagosVentaContado(idVentaFK) {
 			try {
 				var datos = $.parseJSON(Respuesta);
 				Respuesta = datos["1"];
-				Respuesta=respuestaJqueryAjax(Respuesta)
+				Respuesta = Boolean(cmRespuestaOperacion(datos));
 			   if (Respuesta == true) {
+					cmFinalizarClave("pago-contado-metodos", idVentaFK);
 				   
 				   limpiarCamposAnhadirPagos()
 				   limpiarDatosDepositoPagoGrilla("div_opciones_pago")

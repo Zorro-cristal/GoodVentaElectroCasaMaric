@@ -572,19 +572,19 @@ function abmcargaropcionespago(CargoAdministrativo,MontoTarjeta,totalDeudaCuota,
 	   
 	   if(valor=="SI"){
 		
-		var MontoDeposito=$(elementohtml).children('td[id="td_datos_4"]').html();
+		var MontoDeposito=$(elementohtml).children('td[id="td_datos_4"]').text();
 	   datos.append("MontoDeposito"+control, MontoDeposito)
 	   
-	   var MotivoDeposito=$(elementohtml).children('td[id="td_datos_5"]').html();
+	   var MotivoDeposito=$(elementohtml).children('td[id="td_datos_5"]').text();
 	   datos.append("MotivoDeposito"+control, MotivoDeposito)
 	   
-	   var nroCuentaDeposito=$(elementohtml).children('td[id="td_datos_6"]').html();
+	   var nroCuentaDeposito=$(elementohtml).children('td[id="td_datos_6"]').text();
 	   datos.append("nroCuentaDeposito"+control, nroCuentaDeposito)
 	   
-	   var BancoDeposito=$(elementohtml).children('td[id="td_datos_7"]').html();
+	   var BancoDeposito=$(elementohtml).children('td[id="td_datos_7"]').text();
 	   datos.append("BancoDeposito"+control, BancoDeposito)
 	   
-	   var NroBoletaDeposito=$(elementohtml).children('td[id="td_datos_8"]').html();
+	   var NroBoletaDeposito=$(elementohtml).children('td[id="td_datos_8"]').text();
 	   datos.append("NroBoletaDeposito"+control, NroBoletaDeposito)	
 	   }
 	      
@@ -599,6 +599,7 @@ function abmcargaropcionespago(CargoAdministrativo,MontoTarjeta,totalDeudaCuota,
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "cargartipospagoscredito")
+	datos.append("idempotency_key", cmClaveOperacion("pago-cuota-metodos", cod_creditoFK));
 	datos.append("Fecha", Fecha)
 	datos.append("totalDeudaCuota", totalDeudaCuota)
 	datos.append("cod_creditoFK", cod_creditoFK)
@@ -633,8 +634,9 @@ function abmcargaropcionespago(CargoAdministrativo,MontoTarjeta,totalDeudaCuota,
 			try {
 				var datos = $.parseJSON(Respuesta);
 				Respuesta = datos["1"];
-				Respuesta=respuestaJqueryAjax(Respuesta)
+				Respuesta = Boolean(cmRespuestaOperacion(datos));
 			   if (Respuesta == true) {
+					cmFinalizarClave("pago-cuota-metodos", cod_creditoFK);
 				   
 				   limpiarCamposAnhadirPagosCredito()
 				   verCerrarVentanaAnhadirPagoCredito("")
@@ -755,7 +757,7 @@ function obtenerMontoPagoCreditoParcial(elementohtml){
 
 function obtenerMontoNumericoPagoCreditoParcial(elementohtml){
 	var monto = obtenerMontoPagoCreditoParcial(elementohtml);
-	var montoNumero = Number(QuitarSeparadorMilValor(monto));
+	var montoNumero = cmImporteOperacion(monto);
 	if(isNaN(montoNumero) || montoNumero < 0){
 		return 0;
 	}
@@ -822,7 +824,7 @@ function obtenerCeldaOcultaPagoGrilla(fila, idCelda){
 
 function valorInputPagoDeposito(idCampo){
 	var campo = document.getElementById(idCampo);
-	return campo ? campo.value : "";
+	return campo ? cmTextoOperacion(campo.value) : "";
 }
 
 function setValorInputPagoDeposito(idCampo, valor){
@@ -845,10 +847,10 @@ function abrirDatosDepositoPagoGrilla(cuerpoId, fila, callback){
 		config: config
 	};
 	setValorInputPagoDeposito(config.montoId, monto);
-	setValorInputPagoDeposito(config.motivoId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_5").html());
-	setValorInputPagoDeposito(config.cuentaId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_6").html());
-	setValorInputPagoDeposito(config.bancoId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_7").html());
-	setValorInputPagoDeposito(config.transaccionId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_8").html());
+	setValorInputPagoDeposito(config.motivoId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_5").text());
+	setValorInputPagoDeposito(config.cuentaId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_6").text());
+	setValorInputPagoDeposito(config.bancoId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_7").text());
+	setValorInputPagoDeposito(config.transaccionId, obtenerCeldaOcultaPagoGrilla(fila, "td_datos_8").text());
 	document.getElementById(config.modalId).style.display = "";
 	ver_vetana_informativa("COMPLETE LOS DATOS DEL DEPOSITO PARA CONTINUAR");
 	return true;
@@ -882,11 +884,11 @@ function confirmarDatosDepositoPagoGrilla(){
 	}
 	var contexto = pagoDepositoGrillaPendiente;
 	var config = contexto.config;
-	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_4").html(valorInputPagoDeposito(config.montoId));
-	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_5").html(valorInputPagoDeposito(config.motivoId));
-	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_6").html(valorInputPagoDeposito(config.cuentaId));
-	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_7").html(valorInputPagoDeposito(config.bancoId));
-	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_8").html(valorInputPagoDeposito(config.transaccionId));
+	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_4").text(valorInputPagoDeposito(config.montoId));
+	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_5").text(valorInputPagoDeposito(config.motivoId));
+	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_6").text(valorInputPagoDeposito(config.cuentaId));
+	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_7").text(valorInputPagoDeposito(config.bancoId));
+	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_8").text(valorInputPagoDeposito(config.transaccionId));
 	obtenerCeldaOcultaPagoGrilla(contexto.fila, "td_datos_10").html("SI");
 	actualizarBotonDatosDepositoPago(contexto.fila);
 	document.getElementById(config.modalId).style.display = "none";
@@ -1010,11 +1012,11 @@ function limpiarDatosDepositoPagoGrilla(cuerpoId){
 		document.getElementById(config.modalId).style.display = "none";
 	}
 	$("#"+cuerpoId+" tr[name="+config.nombreFila+"]").each(function(i, fila){
-		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_4").html("");
-		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_5").html("");
-		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_6").html("");
-		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_7").html("");
-		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_8").html("");
+		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_4").text("");
+		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_5").text("");
+		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_6").text("");
+		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_7").text("");
+		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_8").text("");
 		obtenerCeldaOcultaPagoGrilla(fila, "td_datos_10").html("");
 	});
 	if(pagoDepositoGrillaPendiente && pagoDepositoGrillaPendiente.cuerpoId == cuerpoId){
@@ -1417,19 +1419,19 @@ function abmcargaropcionespagoparcial(CargoAdministrativo,MontoTarjeta,Descuento
 	   
 	   if(valor=="SI"){
 		
-		var MontoDeposito=$(elementohtml).children('td[id="td_datos_4"]').html();
+		var MontoDeposito=$(elementohtml).children('td[id="td_datos_4"]').text();
 	   datos.append("MontoDeposito"+control, MontoDeposito)
 	   
-	   var MotivoDeposito=$(elementohtml).children('td[id="td_datos_5"]').html();
+	   var MotivoDeposito=$(elementohtml).children('td[id="td_datos_5"]').text();
 	   datos.append("MotivoDeposito"+control, MotivoDeposito)
 	   
-	   var nroCuentaDeposito=$(elementohtml).children('td[id="td_datos_6"]').html();
+	   var nroCuentaDeposito=$(elementohtml).children('td[id="td_datos_6"]').text();
 	   datos.append("nroCuentaDeposito"+control, nroCuentaDeposito)
 	   
-	   var BancoDeposito=$(elementohtml).children('td[id="td_datos_7"]').html();
+	   var BancoDeposito=$(elementohtml).children('td[id="td_datos_7"]').text();
 	   datos.append("BancoDeposito"+control, BancoDeposito)
 	   
-	   var NroBoletaDeposito=$(elementohtml).children('td[id="td_datos_8"]').html();
+	   var NroBoletaDeposito=$(elementohtml).children('td[id="td_datos_8"]').text();
 	   datos.append("NroBoletaDeposito"+control, NroBoletaDeposito)	
 	   }
 	   
@@ -1450,6 +1452,7 @@ function abmcargaropcionespagoparcial(CargoAdministrativo,MontoTarjeta,Descuento
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "cargaropcionpagoparcial")
+	datos.append("idempotency_key", cmClaveOperacion("pago-parcial-metodos", idFkVenta));
 	datos.append("Fecha", Fecha)
 	datos.append("cod_cobradorFK", cod_cobradorFK)
 	datos.append("cod_venta", idFkVenta)
@@ -1491,8 +1494,9 @@ function abmcargaropcionespagoparcial(CargoAdministrativo,MontoTarjeta,Descuento
 			try {
 				var datos = $.parseJSON(Respuesta);
 				Respuesta = datos["1"];
-				Respuesta=respuestaJqueryAjax(Respuesta)
+				Respuesta = Boolean(cmRespuestaOperacion(datos));
 			   if (Respuesta == true) {
+					cmFinalizarClave("pago-parcial-metodos", idFkVenta);
 				   if(desde){
 						 limpiarCamposAnhadirPagosCredito()
 						 limpiarDatosDepositoPagoGrilla("div_opciones_pago_credito")

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/pago_movil_seguro.php";
 
 
 function calcularintereses($buscar,$fecha1,$fecha2,$filtro1,$filtro2,$filtro3,$actualizar)
@@ -7,12 +8,12 @@ $cerrarconexion=true;
 if($actualizar=="no"){
 	static $mysqli_sololectura=null;
 	if($mysqli_sololectura==null){
-		$mysqli_sololectura=conectar_al_servidor();
+		$mysqli_sololectura=cm_pago_movil_conectar();
 	}
 	$mysqli=$mysqli_sololectura;
 	$cerrarconexion=false;
 }else{
-	$mysqli=conectar_al_servidor();
+	$mysqli=cm_pago_movil_conectar();
 }
 $fechahoy=date('Y-m-d');	
 $condicion="";
@@ -349,14 +350,14 @@ $datos[15]=$DiasAtrazo;
 $datos[16]=$SumadeudaInteres;
 
 if($cerrarconexion==true){
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 }
 return $datos;
 }
 
 function actualizarTotalCuota($idcredito,$total,$totalinteres,$totaldeuda){
 	
-	$mysqli=conectar_al_servidor(); 
+	$mysqli=cm_pago_movil_conectar(); 
 	$consulta1="Update credito set total=?,totalinteres=?,totaldeuda=? 
 	where idcredito='$idcredito' and (totalinteres!='$totalinteres' or total!='$total' or totaldeuda!='$totaldeuda') ";	
 $stmt1 = $mysqli->prepare($consulta1);
@@ -370,12 +371,12 @@ exit;
 
 }
 
- mysqli_close($mysqli);
+ cm_operacion_cerrar($mysqli);
 }
 function editarDiasAtrazadosdesdecalcularcredito($codCliente,$nroDias)
 {
 	
-$mysqli=conectar_al_servidor(); 
+$mysqli=cm_pago_movil_conectar(); 
 $consulta1="Update cliente set totaldias='$nroDias' where cod_cliente='$codCliente' and totaldias<'$nroDias' ";	
 $stmt1 = $mysqli->prepare($consulta1);
 
@@ -388,7 +389,7 @@ exit;
 function actualizardiasatrazadocredito($idcredito,$nroDias)
 {
 	
-$mysqli=conectar_al_servidor(); 
+$mysqli=cm_pago_movil_conectar(); 
 $consulta1="Update credito set diasatrasados='$nroDias' where idcredito='$idcredito' ";	
 $stmt1 = $mysqli->prepare($consulta1);
 

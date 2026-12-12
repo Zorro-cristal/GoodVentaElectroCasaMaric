@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/cuotas_venta.php';
+require_once __DIR__.'/credito_venta_seguro.php';
 
 $operacion = $_POST['funt'];
 $operacion = utf8_decode($operacion);
@@ -68,60 +69,12 @@ exit;
 
 
 	
-if($operacion=="nuevo")
-{
-	
-	
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-$metodopago=$_POST['metodopago'];
-$metodopago = utf8_decode($metodopago);
-$iniciopago=$_POST['iniciopago'];
-$iniciopago = utf8_decode($iniciopago);
-$nroCuota=$_POST['nroCuota'];
-$nroCuota = utf8_decode($nroCuota);
-$total=$_POST['total'];
-$total = quitarseparadormiles($total);
-$interes=$_POST['interes'];
-$interes = quitarseparadormiles($interes);
-$entrega=$_POST['entrega'];
-$entrega = quitarseparadormiles($entrega);
-$dias=$_POST['dias'];
-
-
-generarCuotas($cod_venta,$Monto,$metodopago,$iniciopago,$nroCuota,$interes,$dias,$entrega,$total);
-
-}
-
-if($operacion=="nuevodesdeventa")
-{
-	
-	
-$cod_venta=$_POST['cod_venta'];
-$cod_venta = utf8_decode($cod_venta);
-$Monto=$_POST['Monto'];
-$Monto = quitarseparadormiles($Monto);
-$metodopago=$_POST['metodopago'];
-$metodopago = utf8_decode($metodopago);
-$iniciopago=$_POST['iniciopago'];
-$iniciopago = utf8_decode($iniciopago);
-$nroCuota=$_POST['nroCuota'];
-$nroCuota = utf8_decode($nroCuota);
-$pagoentrega=$_POST['pagoentrega'];
-$pagoentrega = utf8_decode($pagoentrega);
-$idGaranteFk=$_POST['idGaranteFk'];
-$idGaranteFk = utf8_decode($idGaranteFk);
-$interes=$_POST['interes'];
-$interes = quitarseparadormiles($interes);
-$entrega=$_POST['entrega'];
-$entrega = quitarseparadormiles($entrega);
-$dias=$_POST['dias'];
-
-
-generarCuotasdesdeventa($idGaranteFk,$pagoentrega,$cod_venta,$Monto,$metodopago,$iniciopago,$nroCuota,$interes,$dias,$entrega);
-
+if ($operacion === "nuevo" || $operacion === "nuevodesdeventa") {
+    $desdePagos = $operacion === "nuevo";
+    $clave = isset($_POST["clave_operacion"]) ? $_POST["clave_operacion"] : null;
+    cm_operacion_responder(cm_operacion_atomica(function ($db) use ($desdePagos) {
+        return cm_credito_crear_plan_venta($db, $_POST["cod_venta"] ?? "", $_POST, $desdePagos);
+    }, "credito_standalone", $clave, $user, $_POST));
 }
 
 if($operacion=="buscar_clientes_informconf")
@@ -2679,296 +2632,6 @@ exit;
 
 }
 
-function generarCuotas($cod_venta,$Monto,$metodopago,$iniciopago,$nroCuota,$interes,$dias,$entrega,$total){
-	$nc=0;
-	if($entrega>0){
-		
-			$cuota="1/".$nroCuota;
-			
-		$mysqli=conectar_al_servidor(); 
-	$consulta="Insert into credito (plazo, 	fechapago, cod_venta, Monto, Esado,Nro_recibo,tipo,dias,interes , deudaInteres)
-			values('$cuota',(select fecha_venta from venta where cod_venta='$cod_venta' limit 1),'$cod_venta','$entrega','Pendiente','0','ENTREGA','$dias','$interes',0)";		
-
-	$stmt = $mysqli->prepare($consulta);
-
-if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
-}
- mysqli_close($mysqli);	
-	$nroCuota=$nroCuota-1;
-		
-
-	$nc=1;
-	}
-	 $a=0;
-			 $F=0;
-			 $fechaInicio=$iniciopago;
-		     $cantidad=$nroCuota;
-				$pendiente=$total;
-				
-			 while ($a<$cantidad){
-		if($metodopago=="Mensual")	{
-			$fecha = strtotime('+'.$F." month",strtotime($fechaInicio));
-			$F=$F+1;
-		}
-		if($metodopago=="Semanal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+7;
-		}
-		if($metodopago=="Quincenal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+15;
-		}
-	
-	$fecha=date("Y-m-d H:i:s",$fecha);
-	 if($pendiente>$Monto){
-	$cuotaSobrante=$pendiente-$Monto;
-	$cuotaSobrante=$pendiente-$cuotaSobrante;
-	}else{
-	$cuotaSobrante=$pendiente;
-	}
-	
-	insertarcuotas(($nc+1)."/".$nroCuota,$fecha, $cod_venta, $cuotaSobrante, "Pendiente"," ",0,$dias,$interes,$cuotaSobrante);
-	$pendiente=$pendiente-$cuotaSobrante;
-	
-				  $a++;
-				  $nc++;
-			 
-			 }
-			 
-			 if($pendiente>0){
-				 if($metodopago=="Mensual")	{
-			$fecha = strtotime('+'.$F." month",strtotime($fechaInicio));
-			$F=$F+1;
-		}
-		if($metodopago=="Semanal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+7;
-		}
-		if($metodopago=="Quincenal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+15;
-		}
-		$fecha=date("Y-m-d H:i:s",$fecha);
-				 insertarcuotas(($nc+1)."/".($nroCuota+1),$fecha, $cod_venta, $pendiente, "Pendiente"," ",0,$dias,$interes,$pendiente);
-			 }
-			 
-			 
-			 actualizarMetodo($cod_venta,$metodopago);
-		 mysqli_close($mysqli);	 
-			 $informacion =array("1" => "exito","2"=> $paginaticket);/*Retornamos una respuesta exito con el Array JSON si todo esta correcto al final de nuestra funcion*/
-echo json_encode($informacion);	
-exit;
-	
-	
-}
-
-
-function generarCuotasdesdeventa($idGaranteFk,$pagoentrega,$cod_venta,$Monto,$metodopago,$iniciopago,$nroCuota,$interes,$dias,$entrega){
-	eliminarcreditos($cod_venta);
-	$totalcuotas=$nroCuota;
-	$observacion="";
-	$cuotas="";
-	 $a=0;
-	 $F=0;
-	 $nc=0;
-	 
-	if($entrega>0){
-		
-			$cuotas="Entrega";
-			
-		$mysqli=conectar_al_servidor(); 
-	$consulta="Insert into credito (plazo, 	fechapago, cod_venta, Monto, Esado,Nro_recibo,tipo,dias,interes,total,totaldeuda,deudaInteres)
-			values('$cuotas',(select fecha_venta from venta where cod_venta='$cod_venta' limit 1),'$cod_venta','$entrega','Pendiente','0','ENTREGA','$dias','$interes','$entrega','$entrega',0)";
-
-	$stmt = $mysqli->prepare($consulta);
-
-if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
-}
-
-
- mysqli_close($mysqli);	
- 
-	 $observacion=" *Entrega :".$entrega." Gs.";
-	}
-	$nc=1;
-			 $fechaInicio=$iniciopago;
-		     $cantidad=$nroCuota;
-			$pendiente=buscartotalventa($cod_venta);
-			$pendiente=$pendiente-$entrega;
-				
-	$fecha = strtotime($iniciopago);
-
-	$diacredito = date("d",$fecha);//dia
-	$anhocredito = date("Y",$fecha);//AÑO
-	$mescredito = date("m",$fecha)  +1 ;//mes
-			if($mescredito=="13"){$mescredito ="01";}
-			
-	$contarDias=UltimoDia($anhocredito,$mescredito);				
-				
-
-	$consola="";	
-				
- while ($a<$cantidad){
-	 
-	
-		if($metodopago=="Mensual")	{
-			
-	
-			
-			if($contarDias<$diacredito || $contarDias==""){
-				
-					if($F>=1){		
-						$RestarF= $F -1 ; 
-						$fecha = strtotime('+'.$RestarF." month",strtotime($fechaInicio));
-						
-						$fecha = strtotime('+'.$contarDias." day",strtotime(date("d-m-Y",$fecha)));
-					}else{
-						$fecha =  strtotime($fechaInicio) ;
-					}
-									
-				
-			}else{
-				$fecha = strtotime('+'.$F." month",strtotime($fechaInicio));
-				
-			}
-				$F=$F+1;
-			$diacredito = date("d",$fecha);//dia
-			$anhocredito = date("Y",$fecha);//AÑO
-			$mescredito = date("m",$fecha) +1 ;//mes
-			if($mescredito=="13"){$mescredito ="01";}
-			
-			$contarDias=UltimoDia($anhocredito,$mescredito);		
-
-		}
-		if($metodopago=="Semanal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+7;
-		}
-		if($metodopago=="Quincenal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+15;
-		}
-	
-	$consola.= $mescredito."-" ;
-	
-	$fecha=date("Y-m-d H:i:s",$fecha);
-	
-	
-
-	 if($pendiente>$Monto){
-	$cuotaSobrante=$pendiente-$Monto;
-	$cuotaSobrante=$pendiente-$cuotaSobrante;
-	}else{
-	$cuotaSobrante=$pendiente;
-	}
-	if(($a+1)>=$cantidad){
-	$s=$pendiente-$cuotaSobrante;
-	if($s>0){
-		$cuotaSobrante=$cuotaSobrante+$s;
-	}
-	}
-	insertarcuotas(($nc)."/".$totalcuotas,$fecha, $cod_venta, $cuotaSobrante, "Pendiente"," ",0,$dias,$interes,$cuotaSobrante);
-	$pendiente=$pendiente-$cuotaSobrante;
-	
-				  $a++;
-				  $nc++;
-			 
-			 }
-			 
-			 if($pendiente>0){
-			if($metodopago=="Mensual")	{
-				
-			if($contarDias<$diacredito || $contarDias==""){
-				
-					if($F>=1){		
-						$RestarF= $F -1 ; 
-						$fecha = strtotime('+'.$RestarF." month",strtotime($fechaInicio));
-						
-						$fecha = strtotime('+'.$contarDias." day",strtotime(date("d-m-Y",$fecha)));
-					}else{
-						$fecha =  strtotime($fechaInicio) ;
-					}
-									
-				
-			}else{
-				$fecha = strtotime('+'.$F." month",strtotime($fechaInicio));
-				
-			}
-				$F=$F+1;
-							
-			
-		   }
-		   if($metodopago=="Semanal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+7;
-		   }
-		  if($metodopago=="Quincenal")	{
-			$fecha = strtotime('+'.$F." day",strtotime($fechaInicio));
-			$F=$F+15;
-		   }
-		$fecha=date("Y-m-d H:i:s",$fecha);
-				 insertarcuotas(($nc+1)."/".($nroCuota+1),$fecha, $cod_venta, $pendiente, "Pendiente"," ",0,$dias,$interes,$pendiente);
-			 }
-// echo($consola);
-// exit;			 
-
-if($observacion!=""){
-$observacion.=" *Cuotas: ".$nroCuota." X ".$Monto." Gs.";
-}else{
-$observacion=" *Cuotas: ".$nroCuota." X ".$Monto." Gs.";
-}
-editarDetallesVenta($cod_venta,$observacion);
-		
-actualizarMetodo($cod_venta,$metodopago);
-actualizarGarante($cod_venta,$idGaranteFk);
-$datos=buscardatoscuentacreditosventa($cod_venta); 
-$idcredito=$datos[0];    
-$plazo=$datos[1];  
-$fechapago=$datos[2];          
-$cod_venta=$datos[3];          
-$Monto=$datos[4]; 
-$totalPago=$datos[5]; 
-$Esado=$datos[6] ;          
-$Nro_recibo=$datos[7] ;
-$TipoPago=$datos[8];
-$nroCuota=$datos[9];
-$dias=$datos[10];
-$descuento=$datos[11] ;
-$interes=$datos[12] ;
-$entrega=$datos[13] ;
-
-
-$datos=calcularintereses2($cod_venta,0,0,"2","2","2","no");
-$totalEnDescuento=$datos[0];
-$totalInteres=$datos[12];
-$deuda=$datos[4];
-$diasatrasado=$datos[5];
-$acobrar=$datos[8];
-$totalCredito=$datos[11];
-$totalpagado=$datos[3];
-if($totalCredito>0){
-	$totalventa=$totalCredito;
-}
-
-$informacion =array("1" => "exito","15" => $plazo ,"16" => $fechapago 
-,"23" => number_format($Monto,'0',',','.')  ,"18" => $Nro_recibo ,"19" => $nroCuota ,"20" => $dias
-,"21" => number_format($interes,'2',',','.')  ,"22" => $TipoPago ,"17" =>number_format($entrega,'0',',','.'),
-"24" =>number_format($totalInteres,'0',',','.'),"27" =>number_format($totalpagado,'0',',','.'),
-"25" =>number_format($deuda,'0',',','.'),"26" =>$diasatrasado,"28"=>$cuotas);
-echo json_encode($informacion);	
-exit;
-	
-	
-}
-
-
-
-
-
 function UltimoDia($anho,$mes){
    if (((fmod($anho,4)==0) and (fmod($anho,100)!=0)) or (fmod($anho,400)==0)) {
        $dias_febrero = 29;
@@ -3802,8 +3465,6 @@ if($DeudaInteres<=0){
 }
 $TotalDeuda=$DeudaInteres+ $TotalSinInteres;
 $deuda=$deuda+$TotalDeuda;
-
-
 $TotalInteresApagar = $TotalInteresApagar + $DeudaInteres;
 $styleName=CargarStyleTable($styleName);
 $nueva_fecha = date("d-m-Y", strtotime($fechapago));
@@ -3895,7 +3556,6 @@ $DatosImprimir = BuscarDetalleVentaCredito($cod_venta);
 	$DetalleVentaClienteImprimir=$DatosImprimir[2];
 	$TipoVentaClienteImprimir=$DatosImprimir[3];
 	$FechaClienteImprimir=$DatosImprimir[4];
-
 
  mysqli_close($mysqli);    
 $informacion =array("1" => "exito","2" => $pagina,"12" => $paginaextracto,"3" =>number_format($totalPagado,'0',',','.') ,"4" =>number_format($deuda,'0',',','.'),"5" =>number_format($interes,'2',',','.'),"6" =>$dias, "7" =>number_format($TotalInteresApagar,'0',',','.')

@@ -1,18 +1,15 @@
 <?php
 
-require_once(__DIR__.DIRECTORY_SEPARATOR.'listado_estructurado.php');
+require_once __DIR__ . '/listado_estructurado.php';
+require_once __DIR__ . '/operacion_segura.php';
 
-function conectar_al_servidor(){
-
-/*SERVIDOR,NOMBRE USUARIO,CONTRASEÑA USUARIO,NOMBRE DE LA BASE DE DATOS*/	
-// $mysqli = new mysqli('localhost','gbqjfbzl_fley','gbqjfbzl_fley','gbqjfbzl_fley');
-
-$mysqli = new mysqli('localhost','root','','syscvxco_casamaric');
-$mysqli->set_charset("latin1");
-return  $mysqli;
-
+function conectar_al_servidor()
+{
+    if (isset($GLOBALS['cm_operacion_db'])) {
+        return $GLOBALS['cm_operacion_db'];
+    }
+    $config = require '/etc/goodventa-casamaric/database.php';
+    $mysqli = new mysqli($config['host'], $config['user'], $config['password'], $config['database']);
+    $mysqli->set_charset('latin1');
+    return $mysqli;
 }
-
-
-
-?>

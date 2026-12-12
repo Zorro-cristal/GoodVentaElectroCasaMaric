@@ -2881,7 +2881,12 @@ function calcular_cuota() {
 }
 function calcular_total_con_entrega() {
 	var t = QuitarSeparadorMilValor(document.getElementById('inptTotalVentaPagos').value);
-	var c = QuitarSeparadorMilValor(document.getElementById('inptEntregaPapo').value);
+	var campoEntrega = document.getElementById('inptEntregaPapo');
+	var entrega = cmTextoOperacion(campoEntrega.value);
+	var c = QuitarSeparadorMilValor(entrega || "0");
+	if (!entrega) {
+		campoEntrega.value = 0;
+	}
 	if (isNaN(c)) {
 
 		document.getElementById('inptEntregaPapo').value = 0;
@@ -2916,15 +2921,15 @@ function MasFiltrosPagosCreditos(datos){
 }
 function verificarcreditos() {
 
-	var inptNroCuotasPagos = document.getElementById('inptNroCuotasPagos').value
-	var inptMontoPagoOpciones = document.getElementById('inptMontoPagoOpciones').value
-	var inptFechaInicioPapo = document.getElementById('inptFechaInicioPapo').value
-	var inputSelectMetodo = document.getElementById('inputSelectMetodo').value
-	var inptTotalPagadoOpcionesPago = document.getElementById('inptTotalPagadoOpcionesPago').value
-	var inptTotalVentaPagos = document.getElementById('inptTotalVentaPagosb').value
-	var inptInteresPagoOpciones = document.getElementById('inptInteresPagoOpciones').value
-	var inptDiasGraciaPapo = document.getElementById('inptDiasGraciaPapo').value
-	var inptEntregaPapo = document.getElementById('inptEntregaPapo').value
+	var inptNroCuotasPagos = cmTextoOperacion(document.getElementById('inptNroCuotasPagos').value)
+	var inptMontoPagoOpciones = cmTextoOperacion(document.getElementById('inptMontoPagoOpciones').value)
+	var inptFechaInicioPapo = cmTextoOperacion(document.getElementById('inptFechaInicioPapo').value)
+	var inputSelectMetodo = cmTextoOperacion(document.getElementById('inputSelectMetodo').value)
+	var inptTotalPagadoOpcionesPago = QuitarSeparadorMilValor(document.getElementById('inptTotalPagadoOpcionesPago').value)
+	var inptTotalVentaPagos = cmTextoOperacion(document.getElementById('inptTotalVentaPagosb').value)
+	var inptInteresPagoOpciones = cmTextoOperacion(document.getElementById('inptInteresPagoOpciones').value) || "0"
+	var inptDiasGraciaPapo = cmTextoOperacion(document.getElementById('inptDiasGraciaPapo').value) || "0"
+	var inptEntregaPapo = cmTextoOperacion(document.getElementById('inptEntregaPapo').value) || "0"
 
 
 
@@ -2949,21 +2954,15 @@ function verificarcreditos() {
 		ver_vetana_informativa("FALTO SELECCIONAR EL METODO DE PAGO", "#")
 		return false;
 	}
-	if (inptInteresPagoOpciones == "") {
-		ver_vetana_informativa("FALTO INGRESAR EL INTERES DE PAGO", "#")
-		return false;
-	}
-	if (inptDiasGraciaPapo == "") {
-		ver_vetana_informativa("FALTO INGRESAR LOS DIAS DE GRACIA", "#")
-		return false;
-	}
-
-
 	abmcreditos(inptNroCuotasPagos, inptMontoPagoOpciones, inptFechaInicioPapo, inputSelectMetodo, inptTotalVentaPagos, inptInteresPagoOpciones, inptDiasGraciaPapo, inptEntregaPapo, idFkVenta);
 }
+var cmGenerandoCuotas = false;
 function abmcreditos(nroCuota, Monto, iniciopago, metodopago, total, interes, dias, entrega, cod_venta) {
-
-
+	if (cmGenerandoCuotas) {
+		return;
+	}
+	var claveOperacion = cmClaveOperacion("credito-standalone", cod_venta);
+	cmGenerandoCuotas = true;
 	verCerrarEfectoCargando("1")
 	var datos = new FormData();
 	obtener_datos_user();
@@ -2971,6 +2970,7 @@ function abmcreditos(nroCuota, Monto, iniciopago, metodopago, total, interes, di
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
 	datos.append("funt", "nuevo")
+	datos.append("clave_operacion", claveOperacion)
 	datos.append("cod_venta", cod_venta)
 	datos.append("Monto", Monto)
 	datos.append("metodopago", metodopago)
@@ -2992,6 +2992,9 @@ function abmcreditos(nroCuota, Monto, iniciopago, metodopago, total, interes, di
 		cache: false,
 		contentType: false,
 		processData: false,
+		complete: function () {
+			cmGenerandoCuotas = false;
+		},
 		xhr: function () {
         var xhr = new window.XMLHttpRequest();
         //Uload progress
@@ -3058,7 +3061,7 @@ function abmcreditos(nroCuota, Monto, iniciopago, metodopago, total, interes, di
 
 				}
 				if (Respuesta == "exito") {
-
+					cmFinalizarClave("credito-standalone", cod_venta);
 					ver_vetana_informativa("DATOS CARGADO CORRECTAMENTE...")
 					total = document.getElementById('inptTotalVentaPagos').value				
 paginaticket=datos["2"]
@@ -3084,7 +3087,7 @@ if(pendiente<0){
 				else {
 
 
-					ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR")
+					ver_vetana_informativa(datos.mensaje || "LO SENTIMOS HA OCURRIDO UN ERROR")
 
 
 				}
