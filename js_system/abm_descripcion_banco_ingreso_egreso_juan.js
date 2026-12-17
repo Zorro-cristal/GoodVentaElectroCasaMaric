@@ -1458,13 +1458,18 @@ function calcular_total_Presupuesto() {
 cod_ventaReciboFK="";
 
 function buscarImprimirTicket() {
+	var codVenta = idabmVenta || cod_ventaReciboFK;
+	if (!codVenta) {
+		ver_vetana_informativa("SELECCIONÁ UNA VENTA PARA IMPRIMIR EL RECIBO.");
+		return;
+	}
 	document.getElementById("table_abm_detalle_venta").innerHTML = paginacargando
 	obtener_datos_user();
 	var datos = {
 		"useru": userid,
 		"passu": passuser,
 		"navegador": navegador,
-		"buscar": cod_ventaReciboFK,
+		"buscar": codVenta,
 		"funt": "buscar"
 	};
 	$.ajax({
@@ -1526,7 +1531,7 @@ manejadordeerroresjquery(jqXHR.status,textstatus,"abmventana")
                     TotalDescuentoRecibo=datos[34]
                     CuotasRestante=datos[35]
 					TipoFactura=datos[40]
-                    nroPagare=idabmVenta			
+                    nroPagare=codVenta
 					
 					zonagarante=datos[29]
 					var fecha_venta=zonagarante=datos[46]

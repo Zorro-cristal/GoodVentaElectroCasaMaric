@@ -1134,19 +1134,15 @@ nuevoTablaDetallePrecio($cod_producto,$contado,$porcentaje);
 
 
 if($operacion=="modificar_stock"){
-	$cantidad=$_POST["cantidad"];
- 	$cantidad=utf8_decode($cantidad);
-	$tipo=$_POST["tipo"];
- 	$tipo=utf8_decode($tipo);
-	$cod_motivo=$_POST["cod_motivo"];
- 	$cod_motivo=utf8_decode($cod_motivo);
-	$cod_localFK=$_POST["cod_localFK"];
- 	$cod_localFK=utf8_decode($cod_localFK);
-	$cod_productoFK=$_POST["cod_productoFK"];
- 	$cod_productoFK=utf8_decode($cod_productoFK);
-	modificar_stock($cantidad,$tipo,$cod_motivo,$cod_localFK,$user,$cod_productoFK);
- }
- 
+    foreach (array('cantidad', 'tipo', 'cod_motivo', 'cod_localFK', 'cod_productoFK') as $campo) {
+        if (!isset($_POST[$campo]) || !is_string($_POST[$campo]) || trim($_POST[$campo]) === '') {
+            echo json_encode(array("1" => "error", "mensaje" => "Complete el producto, local, cantidad, tipo y motivo del ajuste."));
+            exit;
+        }
+    }
+    modificar_stock($_POST['cantidad'], $_POST['tipo'], $_POST['cod_motivo'], $_POST['cod_localFK'], $user, $_POST['cod_productoFK']);
+}
+
  if($operacion=="modificar_stock_minimo"){
 	$cantidad=$_POST["cantidad"];
  	$cantidad=utf8_decode($cantidad);
@@ -7225,7 +7221,7 @@ if($stock=="3"){
 $condicionstockCondi=" and IFNULL((SELECT sum(entero) FROM stock_producto WHERE cod_stocklocalesFK = stk.idstocklocales),0) <= 0 ";
 }
 
-$sql= "select pr.tipo,pr.cod_barra,pr.porcentaje,pr.cod_producto,pr.nombre_producto,pr.descripcion_producto,pr.url,
+$sql= "select pr.tipo,pr.cod_barra,pr.porcentaje,BINARY pr.cod_producto as cod_producto,pr.nombre_producto,pr.descripcion_producto,pr.url,
 pr.unidad_producto,stk.cod_localFK,cod_categoriaFK,cod_marcasFK,cod_ImpuestoFK,pr.link,pr.promo,
 pr.precio_producto,pr.precio_compra,IFNULL((SELECT sum(entero) FROM stock_producto WHERE cod_stocklocalesFK = stk.idstocklocales),0) as stock_producto,pr.comision,pr.estado,pr.CodProveedor,
 (Select nombre_persona from persona where cod_persona=pr.CodProveedor limit 1) as proveedor,
@@ -7234,6 +7230,7 @@ pr.precio_producto,pr.precio_compra,IFNULL((SELECT sum(entero) FROM stock_produc
 (select descripcion from impuesto where cod_Impuesto= pr.cod_ImpuestoFK limit 1 ) as NombreImpuesto,
 (select descripcion from marcas where cod_marcas= pr.cod_marcasFK limit 1 ) as NombreMarca,
 pr.fecha_insert,pr.fecha_edit,
+IFNULL((select sm.cantidad from stockminimo sm where sm.cod_productoFK=pr.cod_producto and sm.cod_localFK=stk.cod_localFK limit 1),0) as stock_minimo,
 (Select nombre_persona from persona pra where pra.cod_persona=cod_user_insert )as insertadopor,
 (Select nombre_persona from persona pra where pra.cod_persona=cod_user_edit )as editadopor
  from  producto pr inner join stocklocales stk on stk.cod_productofk=pr.cod_producto
@@ -7261,7 +7258,7 @@ while ($valor= mysqli_fetch_assoc($result))
 
 $link = utf8_encode($valor['link']);
 $promo = utf8_encode($valor['promo']);
-$cod_producto = utf8_encode($valor['cod_producto']);
+$cod_producto = $valor['cod_producto'];
 $nombre_producto = utf8_encode($valor['nombre_producto']);          
 $descripcion_producto = utf8_encode($valor['descripcion_producto']);          
 $unidad_producto = utf8_encode($valor['unidad_producto']); 
@@ -7289,7 +7286,7 @@ $editadopor = utf8_encode($valor['editadopor']);
 $fecha_insert = utf8_encode($valor['fecha_insert']); 
 $fecha_edit = utf8_encode($valor['fecha_edit']); 
 $url = utf8_encode($valor['url']); 
-$stockminimo = obtenerproductostockminimo($cod_producto,$cod_localFK);
+$stockminimo = $valor['stock_minimo'];
 $totalcostos=$precio_compra*$stock_producto;
 $filas[]=crearRegistroProductoListado(
    $cod_producto,$cod_barra,$nombre_producto,$descripcion_producto,$unidad_producto,
@@ -7319,7 +7316,7 @@ $styleName=CargarStyleTable($styleName);
 	  $pagina.="
 <table class='$styleName' border='1' cellspacing='1' cellpadding='5' >
 <tr id='tbSelecRegistro' onclick='ObtenerdatosMovimientoStock(this)'>
-<td id='td_id' style='display:none'>".$cod_producto."</td>
+<td id='td_id' style='display:none'>".htmlspecialchars($cod_producto, ENT_QUOTES, 'UTF-8')."</td>
 <td id='td_datos_19' style='width:10%; background-color: #efeded;color:red'>".$cod_barra."</td>
 <td  id='td_datos_1' style='width:20%'>".$nombre_producto."</td>
 <td  id='td_datos_12' style='display:none'>".$NombreImpuesto."</td>
@@ -7477,42 +7474,52 @@ echo json_encode($informacion);
 exit;
 }
 /*Funcion para insertar,modificar o eliminar registros*/
-function modificar_stock($cantidad,$tipo,$cod_motivo,$cod_localFK,$user,$cod_productoFK)
+function modificar_stock($cantidad, $tipo, $cod_motivo, $cod_localFK, $user, $cod_productoFK)
 {
+    require_once __DIR__ . '/movimiento_stock_local.php';
+    $mysqli = null;
+    $enTransaccion = false;
+    try {
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        $motivo = cmEnteroPositivoStock($cod_motivo, 'El motivo');
+        $mysqli = conectar_al_servidor();
+        if (!$mysqli->set_charset('utf8') || !$mysqli->begin_transaction()) {
+            throw new RuntimeException('No se pudo iniciar el ajuste de stock.');
+        }
+        $enTransaccion = true;
 
-if( $cod_productoFK=="" ){
-$informacion =array("1" => "camposvacio");
-echo json_encode($informacion);	
-exit;
+        $stmt = cmPrepararStock($mysqli, "SELECT idmotivo_movimiento_stock FROM motivo_movimiento_stock
+            WHERE idmotivo_movimiento_stock = ? AND estado = 'Activo' LOCK IN SHARE MODE");
+        $stmt->bind_param('i', $motivo);
+        cmEjecutarStock($stmt);
+        $stmt->store_result();
+        $activo = $stmt->num_rows == 1;
+        $stmt->close();
+        if (!$activo) {
+            throw new InvalidArgumentException('El motivo seleccionado no esta activo o no existe.');
+        }
+
+        cmRegistrarMovimientoStock($mysqli, $cod_productoFK, $cod_localFK, $cantidad, $tipo, $motivo, $user, 'AJUSTE DE STOCK');
+        if (!$mysqli->commit()) {
+            throw new RuntimeException('No se pudo confirmar el ajuste de stock.');
+        }
+        $enTransaccion = false;
+        $respuesta = array("1" => "exito");
+    } catch (Exception $error) {
+        mysqli_report(MYSQLI_REPORT_OFF);
+        if ($enTransaccion) {
+            $mysqli->rollback();
+        }
+        $mensaje = $error instanceof mysqli_sql_exception ? 'No se pudo guardar el ajuste de stock.' : $error->getMessage();
+        $respuesta = array("1" => "error", "mensaje" => $mensaje);
+    }
+    if ($mysqli) {
+        $mysqli->close();
+    }
+    echo json_encode($respuesta);
+    exit;
 }
 
-$mysqli=conectar_al_servidor(); 
-
-date_default_timezone_set('America/Anguilla');    
-$fecha_inser_edit = date('Y-m-d | h:i:sa', time()); 
-
-$consulta1="Insert into movimiento_stock (cod_user_insert,fecha,cod_productoFK,idmotivo_movimiento_stockFK,cantidad,tipo,estado,cod_localFK)
-values('$user','$fecha_inser_edit','$cod_productoFK','$cod_motivo','$cantidad','$tipo','Activo','$cod_localFK')";
-$stmt1 = $mysqli->prepare($consulta1);
-
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
-
-if($tipo == 'Sumar'){
-	// SumarRestarStockA($cantidad,$cod_productoFK,$cod_localFK,"suma");
-	SumarRestarStockA($cantidad,$cod_productoFK,$cod_localFK,"SUMA","AJUSTE DE STOCK");
-}else{
-	// SumarRestarStockA($cantidad,$cod_productoFK,$cod_localFK,"resta");
-	SumarRestarStockA($cantidad,$cod_productoFK,$cod_localFK,"RESTA","AJUSTE DE STOCK");
-}
-
-mysqli_close($mysqli);
-$informacion =array("1" => "exito");
-echo json_encode($informacion);	
-exit;
-}
 /*Funcion para insertar,modificar o eliminar registros*/
 function modificar_stock_minimo($cantidad,$cod_localFK,$user,$cod_productoFK)
 {

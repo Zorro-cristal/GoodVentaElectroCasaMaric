@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/cuotas_venta.php';
+require_once __DIR__.'/movimiento_stock_local.php';
 
 $operacion = $_POST['funt'];
 $operacion = utf8_decode($operacion);
@@ -789,12 +790,11 @@ ClienteParaInforconf($buscar,$filtro,$zona,$vista,$fecha,$formato);
 		$montodevuelto = $_POST['montodevuelto'];
 		$montodevuelto = quitarseparadormiles($montodevuelto);
 		$motivo = $_POST['motivo'];
-		$motivo = utf8_decode($motivo);
 		$fecha = $_POST['fecha'];
 		$fecha = utf8_decode($fecha);
 		$cod_venta = $_POST['cod_venta'];
 		$cod_venta = utf8_decode($cod_venta);
-		abmcancelarventa($montodevuelto, $motivo, $fecha, $cod_venta, "nuevo", $user);
+		abmcancelarventa($montodevuelto, $motivo, $fecha, $cod_venta, $user);
 	}
 	if ($operacion == "refinanciartotalventa") {
 
@@ -1051,7 +1051,6 @@ $cod_venta=$_POST['cod_venta'];
 $cod_venta = utf8_decode($cod_venta);
 
 $motivo=$_POST['motivo'];
-$motivo = utf8_decode($motivo);
  
 
 $tipo=$_POST['tipo'];
@@ -2427,41 +2426,60 @@ exit;
 
 
 
-function AprobarSolicitudAnulacionVenta($cod_aprobacion,$estado,$cod_venta,$motivo,$cod_UsuarioFK,$tipo)
+function AprobarSolicitudAnulacionVenta($cod_aprobacion, $estado, $cod_venta, $motivo, $cod_UsuarioFK, $tipo)
 {
+	$tipo = strtoupper(trim($tipo));
+	if (!ctype_digit((string)$cod_aprobacion) || !ctype_digit((string)$cod_venta) ||
+		!in_array($estado, array('APROBAR', 'RECHAZAR'), true)) {
+		echo json_encode(array("1" => "CAMPOSVACIOS"));
+		exit;
+	}
 
-$mysqli=conectar_al_servidor(); 
+	if ($estado === 'APROBAR' && $tipo === 'ANULAR') {
+		$hoy = new DateTime('now', new DateTimeZone('America/Asuncion'));
+		abmcancelarventa('0', $motivo, $hoy->format('Y-m-d'), $cod_venta, $cod_UsuarioFK, $cod_aprobacion);
+	}
 
-	$user = $_POST['useru'];
-	$user = utf8_decode($user);
- 
-$consulta1="update solicitud_anulacion  set  estado='$estado' , cod_usuAprobado='".$user."' where idsolicitud_anulacion='$cod_aprobacion' ";
-$stmt1 = $mysqli->prepare($consulta1);
- 
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-
+	$mysqli = conectar_al_servidor();
+	try {
+		$actualizada = cmResolverSolicitudVenta($mysqli, $cod_aprobacion, $cod_venta, $tipo, $estado, $cod_UsuarioFK);
+		if ($actualizada && $estado === 'APROBAR') {
+			EditarTipoMoraClienteVenta($cod_venta, $tipo);
+		}
+		$respuesta = array("1" => $actualizada ? "exito" : "EX");
+	} catch (Exception $e) {
+		http_response_code(500);
+		$respuesta = array("1" => "ERROR", "mensaje" => "No se pudo actualizar la solicitud.");
+	}
+	$mysqli->close();
+	echo json_encode($respuesta);
+	exit;
 }
 
-if($estado=="APROBAR" && $tipo=="ANULAR"){
-	
-	$fechaHoy = date('Y-m-d');
-	abmcancelarventaSolicitud(0,$motivo,$fechaHoy,$cod_venta,"nuevo",$cod_UsuarioFK);
-}
+function cmResolverSolicitudVenta($mysqli, $solicitud, $venta, $tipo, $estado, $usuario)
+{
+	$filtro = "WHERE idsolicitud_anulacion = ? AND cod_ventaFK = ? AND BINARY UPPER(TRIM(tipo)) = BINARY ?";
+	$pendiente = $tipo === 'ANULAR' ? " AND estado = 'Pendiente'" : "";
+	$stmt = cmPrepararStock($mysqli, "UPDATE solicitud_anulacion SET estado = ?, cod_usuAprobado = ? " . $filtro . $pendiente);
+	$stmt->bind_param('sssss', $estado, $usuario, $solicitud, $venta, $tipo);
+	cmEjecutarStock($stmt);
+	$actualizada = $stmt->affected_rows === 1;
+	$stmt->close();
 
-if($estado=="APROBAR" && $tipo!="ANULAR"){
-	
-	EditarTipoMoraClienteVenta($cod_venta,$tipo);
+	// Una solicitud de mora puede reintentarse si su estado ya se guardo con el mismo usuario.
+	if (!$actualizada && $tipo !== 'ANULAR') {
+		$stmt = cmPrepararStock($mysqli, "SELECT 1 FROM solicitud_anulacion " . $filtro);
+		$stmt->bind_param('sss', $solicitud, $venta, $tipo);
+		cmEjecutarStock($stmt);
+		$resultado = $stmt->get_result();
+		$stmt->close();
+		if (!$resultado) {
+			throw new RuntimeException('No se pudo consultar la solicitud.');
+		}
+		$actualizada = $resultado->num_rows === 1;
+	}
+	return $actualizada;
 }
- 
- mysqli_close($mysqli); 
-$informacion =array("1" => "exito" );
-echo json_encode($informacion);	
-exit;
-	
-}
-
 
 function EditarTipoMoraClienteVenta($cod_venta,$Tipo)
 { 
@@ -2515,52 +2533,6 @@ exit;
 }
  
 
-
-
-function abmcancelarventaSolicitud($montodevuelto,$motivo,$fecha,$cod_venta,$operacion,$cod_usuario)
-{ 
-$mysqli=conectar_al_servidor(); 
-
-
-
-
-$consulta= "Select count(*) from cancelaciones where cod_venta=?   ";
-$stmt = $mysqli->prepare($consulta);
-$ss='s';
-$stmt->bind_param($ss, $cod_venta); 
- 
-if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
-}
-
-$result = $stmt->get_result();
-$nro_total=$result->fetch_row();
- $valor=$nro_total[0];
-if($valor>=1)
-{
-	$informacion =array("1" => "EX");
-	echo json_encode($informacion);	
-	exit;
-}  
-
-
- 
-$consulta1="Insert into cancelaciones (montodevuelto,motivo,fecha,cod_venta,cod_usuario)
-values('$montodevuelto','$motivo','$fecha','$cod_venta','$cod_usuario')";
- 
-$stmt1 = $mysqli->prepare($consulta1);
- 
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
- buscardetalleventacancelaciones($cod_venta);
-  mysqli_close($mysqli); 
- 
-	
-}
- 
 
 
 function buscarSolicitudAnulacionVenta($formato='')
@@ -3302,172 +3274,86 @@ function actualizarnrofactura($cod_venta, $puntoexpedicion, $nrofactura)
 	exit;
 }
 
-function abmcancelarventa($montodevuelto, $motivo, $fecha, $cod_venta, $operacion, $cod_usuario)
+function abmcancelarventa($montodevuelto, $motivo, $fecha, $cod_venta, $cod_usuario, $solicitud = null)
 {
-
-	if ($cod_venta == "" || $montodevuelto == "" || $fecha == "") {
-		$informacion = array("1" => "camposvacio");
-		echo json_encode($informacion);
+	$fechaValida = DateTime::createFromFormat('!Y-m-d', $fecha, new DateTimeZone('America/Asuncion'));
+	if (!ctype_digit((string)$cod_venta) || (string)$montodevuelto === '' ||
+		!$fechaValida || $fechaValida->format('Y-m-d') !== $fecha) {
+		echo json_encode(array("1" => "CAMPOSVACIOS"));
 		exit;
 	}
 
 	$mysqli = conectar_al_servidor();
-	
-	
-	$consulta= "Select count(*) from cancelaciones where cod_venta=?   ";
-$stmt = $mysqli->prepare($consulta);
-$ss='s';
-$stmt->bind_param($ss, $cod_venta); 
- 
-if ( ! $stmt->execute()) {
-   echo "Error";
-   exit;
-}
-
-$result = $stmt->get_result();
-$nro_total=$result->fetch_row();
- $valor=$nro_total[0];
-if($valor>=1)
-{
-	$informacion =array("1" => "EX");
-	echo json_encode($informacion);	
-	exit;
-}  
-	
-	
-	
-	
-	if ($operacion == "nuevo") {
-		$consulta1 = "Insert into cancelaciones (montodevuelto,motivo,fecha,cod_venta,cod_usuario)
-values(?,?,?,?,?)";
-		$stmt1 = $mysqli->prepare($consulta1);
-		$ss = 'sssss';
-		$stmt1->bind_param($ss, $montodevuelto, $motivo, $fecha, $cod_venta, $cod_usuario);
-	}
-
-	if (!$stmt1->execute()) {
-		echo trigger_error('The query execution failed; MySQL said (' . $stmt->errno . ') ' . $stmt->error, E_USER_ERROR);
-		exit;
-	}
-	buscardetalleventacancelaciones($cod_venta);
-	mysqli_close($mysqli);
-	$informacion = array("1" => "exito", "2" => $cod_venta);
-	echo json_encode($informacion);
-	exit;
-}
-
-
-/*Buscar */
-function buscardetalleventacancelaciones($buscar)
-{
-	$mysqli = conectar_al_servidor();
-
-	$sql = "select dtv.cod_productoFK,dtv.cantidad_detalle,vt.cod_local
- from detalle_venta dtv inner join venta vt on vt.cod_venta=dtv.cod_ventaFK
- where dtv.cod_ventaFK ='$buscar' ";
-	$pagina = "";
-	$stmt = $mysqli->prepare($sql);
-	if (!$stmt->execute()) {
-		echo trigger_error('The query execution failed; MySQL said (' . $stmt->errno . ') ' . $stmt->error, E_USER_ERROR);
-		exit;
-	}
-
-	$result = $stmt->get_result();
-	$valor = mysqli_num_rows($result);
-	$nroRegistro = $valor;
-	$a = 1;
-	if ($valor > 0) {
-		while ($valor = mysqli_fetch_assoc($result)) {
-
-
-
-			$cod_productoFK = utf8_decode($valor['cod_productoFK']);
-			$cantidad_detalle = utf8_decode($valor['cantidad_detalle']);
-			$cod_local = utf8_decode($valor['cod_local']);
-
-			// editar_cantidad($cod_productoFK, $cantidad_detalle, "sumar", $cod_local);
-			SumarRestarStockA($cantidad_detalle,$cod_productoFK,$cod_local,"SUMA","VENTA CANCELADA");
-			
-			insertarMovimientoStock($cantidad_detalle,$cod_productoFK,$cod_local);
-			
+	try {
+		if (!$mysqli->set_charset('utf8')) {
+			throw new RuntimeException('No se pudo usar el juego de caracteres del catalogo.');
 		}
+		if (!$mysqli->begin_transaction()) {
+			throw new RuntimeException('No se pudo iniciar la transaccion.');
+		}
+		$estado = cmGuardarCancelacionVenta($mysqli, $cod_venta, $montodevuelto, $motivo, $fecha, $cod_usuario, $solicitud);
+		if (!$mysqli->commit()) {
+			throw new RuntimeException('No se pudo confirmar la cancelacion.');
+		}
+		$respuesta = array("1" => $estado, "2" => $cod_venta);
+	} catch (Exception $e) {
+		$mysqli->rollback();
+		http_response_code($e instanceof InvalidArgumentException ? 422 : 500);
+		$respuesta = array("1" => "ERROR", "mensaje" => "No se pudo registrar la cancelacion y la devolucion de stock.");
 	}
+	$mysqli->close();
+	echo json_encode($respuesta);
+	exit;
 }
 
-
-
-/* function editar_cantidad($idproductos, $cantidad, $t, $cod_localfk)
+function cmConsultarVentaCancelacion($mysqli, $sql, $venta)
 {
-	$mysqli = conectar_al_servidor();
-	
-	 $user=$_POST['useru'];
-    $user = utf8_decode($user);
-	
-	if ($t == "resta") {
-		$consulta = "Update stocklocales set cantidad=(cantidad-$cantidad), user_update='$user'  where cod_productofk='" . $idproductos . "' and cod_localfk='" . $cod_localfk . "'";
-	} else {
-		$consulta = "Update stocklocales set cantidad=(cantidad+$cantidad), user_update='$user'  where cod_productofk='" . $idproductos . "' and cod_localfk='" . $cod_localfk . "'";
+	$stmt = cmPrepararStock($mysqli, $sql);
+	$stmt->bind_param('s', $venta);
+	cmEjecutarStock($stmt);
+	$resultado = $stmt->get_result();
+	$stmt->close();
+	if (!$resultado) {
+		throw new RuntimeException('No se pudo consultar la venta.');
 	}
-	$stmt = $mysqli->prepare($consulta);
-	if (!$stmt->execute()) {
-		echo "Error";
-		exit;
-	}
-} */
+	return $resultado;
+}
 
-function SumarRestarStockA($cantidad,$cod_productofk,$cod_localfk,$operacion,$tipo)
+function cmGuardarCancelacionVenta($mysqli, $venta, $monto, $motivo, $fecha, $usuario, $solicitud)
 {
-	$user=$_POST['useru'];
-    $user = utf8_decode($user);
-	
-	date_default_timezone_set('America/Asuncion');
-	$fechaHora = date("Y-m-d H:i:s");
-	
-	
-$mysqli=conectar_al_servidor();
-
-$operacion = strtolower($operacion);
-if($operacion =='resta'){
-	$cantidad = -abs($cantidad);
-}
-
-
-$consulta1="INSERT INTO stock_producto (tipo,operacion,entero,user_insert,fecha_hora,cod_stocklocalesFK) 
-values(upper('$tipo'),upper('$operacion'),'$cantidad','$user','$fechaHora',(SELECT idstocklocales FROM stocklocales WHERE cod_productofk ='$cod_productofk' and cod_localfk ='$cod_localfk'))";
-
-
-
-$stmt1 = $mysqli->prepare($consulta1); 
-if (!$stmt1->execute()) {
-echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
-exit;
-}
-
- mysqli_close($mysqli);
-}
-
-
-function  insertarMovimientoStock($cantidad,$cod_productoFK,$cod_localFK)
-{
-
-	$user = $_POST['useru'];
-	$user = utf8_decode($user);
-	date_default_timezone_set('America/Anguilla');
-	$fecha_inser_edit = date('Y-m-d', time());
-	
-	
-	$mysqli = conectar_al_servidor();
-	$consulta = "INSERT INTO `movimiento_stock` (cod_user_insert,fecha,idmotivo_movimiento_stockFK,cantidad,cod_productoFK,tipo,estado,cod_localFK) values ('$user','$fecha_inser_edit','8','$cantidad','$cod_productoFK','Sumar','Activo','$cod_localFK')";
-	
-
-	$stmt = $mysqli->prepare($consulta);
-
-
-	if (!$stmt->execute()) {
-		echo trigger_error('The query execution failed; MySQL said (' . $stmt->errno . ') ' . $stmt->error, E_USER_ERROR);
-		exit;
+	// Ambas entradas bloquean primero la misma venta. Un reintento ve la cancelacion confirmada.
+	$resultado = cmConsultarVentaCancelacion($mysqli, "SELECT cod_local FROM venta WHERE cod_venta = ? FOR UPDATE", $venta);
+	$cabecera = $resultado->fetch_assoc();
+	if (!$cabecera) {
+		return 'VENTA_NO_ENCONTRADA';
 	}
-	mysqli_close($mysqli);
+
+	$resultado = cmConsultarVentaCancelacion($mysqli, "SELECT 1 FROM cancelaciones WHERE cod_venta = ? LIMIT 1", $venta);
+	if ($resultado->num_rows > 0) {
+		return 'EX';
+	}
+	if ($solicitud !== null && !cmResolverSolicitudVenta($mysqli, $solicitud, $venta, 'ANULAR', 'APROBAR', $usuario)) {
+		return 'EX';
+	}
+
+	$sql = "SELECT cod_productoFK, cantidad_detalle FROM detalle_venta WHERE cod_ventaFK = ?
+		ORDER BY cod_productoFK, cod_detalle FOR UPDATE";
+	$detalles = cmConsultarVentaCancelacion($mysqli, $sql, $venta);
+	if (!$detalles->num_rows) {
+		throw new InvalidArgumentException('La venta no tiene un detalle de productos.');
+	}
+
+	$sql = "INSERT INTO cancelaciones (montodevuelto, motivo, fecha, cod_venta, cod_usuario) VALUES (?, ?, ?, ?, ?)";
+	$stmt = cmPrepararStock($mysqli, $sql);
+	$stmt->bind_param('sssss', $monto, $motivo, $fecha, $venta, $usuario);
+	cmEjecutarStock($stmt);
+	$stmt->close();
+
+	while ($detalle = $detalles->fetch_assoc()) {
+		cmRegistrarMovimientoStock($mysqli, $detalle['cod_productoFK'], $cabecera['cod_local'],
+			$detalle['cantidad_detalle'], 'Sumar', 8, $usuario, 'VENTA CANCELADA');
+	}
+	return 'exito';
 }
 
 function abmactualizarTotal($total, $cod_venta)

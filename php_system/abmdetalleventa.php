@@ -237,9 +237,7 @@ quitardegarantia($cod_detalle);
 
 if($operacion=="buscar")
 {
-	$cod_ventaFK=$_POST['buscar'];
-$cod_ventaFK = utf8_decode($cod_ventaFK);
-	BuscarRegistro($cod_ventaFK);
+	BuscarRegistro(isset($_POST['buscar']) && is_string($_POST['buscar']) ? $_POST['buscar'] : '');
 
 }	
 
@@ -1596,9 +1594,10 @@ IFNULL((SELECT COUNT(*) FROM credito cq WHERE cq.cod_venta=vt.cod_venta AND ".sq
 dtv.cantidad_detalle,dtv.cod_productoFK,dtv.precio_producto,dtv.cod_ventaFK,dtv.subtotal,dtv.subPrecioCompra,dtv.descuento,
 (select descripcion from marcas where cod_marcas= pr.cod_marcasFK limit 1 ) as NombreMarca,
 IFNULL((Select monto_impuesto from impuesto ipt where ipt.cod_Impuesto=pr.cod_ImpuestoFK and ipt.Estado='Activo' limit 1),1) as impuesto
- from  producto pr inner join detalle_venta dtv on dtv.cod_productoFK=pr.cod_producto
- inner join venta vt on vt.cod_venta=dtv.cod_ventaFK
-where dtv.cod_ventaFK='$buscar'";
+ from venta vt
+ left join (detalle_venta dtv inner join producto pr on pr.cod_producto=dtv.cod_productoFK)
+     on dtv.cod_ventaFK=vt.cod_venta
+ where vt.cod_venta=?";
 
 // echo($sql);
 // exit;
@@ -1626,7 +1625,10 @@ $nroFactura = "0";
 $nroVenta = "0";   
 $nroCouta = "1";   
 $fac="";
+$filas = array();
+$codigoVenta = ctype_digit((string)$buscar) ? $buscar : null;
 $stmt = $mysqli->prepare($sql);
+$stmt->bind_param('s', $codigoVenta);
 if ( ! $stmt->execute()) {
 echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
 exit;
@@ -1642,54 +1644,57 @@ $totalesiva=0;
 $plazo=1;
 $result = $stmt->get_result();
 $valor= mysqli_num_rows($result);
-$nroRegistro=$valor;
+if ($valor == 0) {
+    echo json_encode(array("1" => "VENTA_NO_ENCONTRADA"));
+    return;
+}
 $styleName="tableRegistroSearch";
 
-
-if ($valor>0)
-{
 while ($valor= mysqli_fetch_assoc($result))
 {  
 
-$descripcion = utf8_encode($valor['descripcion']); 
-$TipoVenta = utf8_encode($valor['TipoVenta']); 
-$cod_barra = utf8_encode($valor['cod_barra']); 
-$cod_producto = utf8_encode($valor['cod_producto']); 
-$nombre_producto = utf8_encode($valor['nombre_producto']);          
-$cod_detalle = utf8_encode($valor['cod_detalle']);          
-$cantidad_detalle = utf8_encode($valor['cantidad_detalle']); 
-$cod_productoFK = utf8_encode($valor['cod_productoFK']); 
-$precio_producto = utf8_encode($valor['precio_producto']); 
-$cod_ventaFK = utf8_encode($valor['cod_ventaFK']); 
-$subPrecioCompra = utf8_encode($valor['subPrecioCompra']); 
-$subtotal = utf8_encode($valor['subtotal']); 
-$totalventa = utf8_encode($valor['total_venta']); 
-$totalpagado = utf8_encode($valor['totalpagado']); 
-$comision = utf8_encode($valor['comision']); 
-$estado = utf8_encode($valor['estado']); 
-$impuesto = utf8_encode($valor['impuesto']); 
-$clientenombre = utf8_encode($valor['clientenombre']); 
-$clientedireccion = utf8_encode($valor['clientedireccion']); 
-$clientetelefono = utf8_encode($valor['clientetelefono']); 
-$nrodocliente = utf8_encode($valor['nrodocliente']); 
-$plazo = utf8_encode($valor['plazo']); 
-$detalleproducto = utf8_encode($valor['detalleproducto']); 
-$num_factura = utf8_encode($valor['num_factura']); 
-$puntoexpedicion = utf8_encode($valor['puntoexpedicion']); 
-$Garantetelefono = utf8_encode($valor['Garantetelefono']); 
-$zonaGarante = utf8_encode($valor['zonaGarante']); 
+$TipoVenta = utf8_encode($valor['TipoVenta']);
+$totalventa = utf8_encode($valor['total_venta']);
+$totalpagado = utf8_encode($valor['totalpagado']);
+$clientenombre = utf8_encode($valor['clientenombre']);
+$clientedireccion = utf8_encode($valor['clientedireccion']);
+$clientetelefono = utf8_encode($valor['clientetelefono']);
+$nrodocliente = utf8_encode($valor['nrodocliente']);
+$plazo = utf8_encode($valor['plazo']);
+$num_factura = utf8_encode($valor['num_factura']);
+$puntoexpedicion = utf8_encode($valor['puntoexpedicion']);
+$Garantetelefono = utf8_encode($valor['Garantetelefono']);
+$zonaGarante = utf8_encode($valor['zonaGarante']);
 $garantenombre = utf8_encode($valor['garantenombre']);
 $garantedireccion = utf8_encode($valor['garantedireccion']);
 $idGaranteVenta = $valor['idGaranteFk'];
-$zonaCliente = utf8_encode($valor['zonaCliente']); 
-$ruccliente = utf8_encode($valor['ruccliente']); 
-$nroCouta = utf8_encode($valor['nroCouta']); 
-$descuento = utf8_encode($valor['descuento']); 
-$nrodocgarante = utf8_encode($valor['nrodocgarante']); 
-$NombreMarca = utf8_encode($valor['NombreMarca']); 
-$fac = utf8_encode($valor['fac']); 
-$tipo_producto = utf8_encode($valor['tipo_producto']);
+$zonaCliente = utf8_encode($valor['zonaCliente']);
+$ruccliente = utf8_encode($valor['ruccliente']);
+$nroCouta = utf8_encode($valor['nroCouta']);
+$nrodocgarante = utf8_encode($valor['nrodocgarante']);
+$fac = utf8_encode($valor['fac']);
 $fecha_venta = utf8_encode($valor['fecha_venta']);
+
+if ($valor['cod_detalle'] === null) {
+    continue;
+}
+$descripcion = utf8_encode($valor['descripcion']);
+$cod_barra = utf8_encode($valor['cod_barra']);
+$cod_producto = utf8_encode($valor['cod_producto']);
+$nombre_producto = utf8_encode($valor['nombre_producto']);
+$cod_detalle = utf8_encode($valor['cod_detalle']);
+$cantidad_detalle = utf8_encode($valor['cantidad_detalle']);
+$cod_productoFK = utf8_encode($valor['cod_productoFK']);
+$precio_producto = utf8_encode($valor['precio_producto']);
+$subPrecioCompra = utf8_encode($valor['subPrecioCompra']);
+$subtotal = utf8_encode($valor['subtotal']);
+$comision = utf8_encode($valor['comision']);
+$estado = utf8_encode($valor['estado']);
+$impuesto = utf8_encode($valor['impuesto']);
+$detalleproducto = utf8_encode($valor['detalleproducto']);
+$descuento = utf8_encode($valor['descuento']);
+$NombreMarca = utf8_encode($valor['NombreMarca']);
+$tipo_producto = utf8_encode($valor['tipo_producto']);
 
 $totalDescuentoDetalles = $totalDescuentoDetalles+$descuento; 
 
@@ -1814,10 +1819,9 @@ $paginaContrato.="<table class='tableTicket'>
 
 }
 }
-}
 
 
-$datos=buscardatoscuenta($buscar); 
+$datos=buscardatoscuenta($codigoVenta);
 $idcredito=$datos[0];    
 $plazo=$datos[1];  
 $fechapago=$datos[2];          
@@ -1849,8 +1853,8 @@ if($totalCredito>0){
 	$Subttotalventa=$totalventa+$totalDescuentoDetalles;
 	$totalventa=$totalventa-$totalEnDescuento;
 }
-$verDetallePago=buscarpagosDetallePago($cod_ventaFK);
-$plazoPago = buscarpagosTitulo($cod_ventaFK);
+$verDetallePago=buscarpagosDetallePago($codigoVenta);
+$plazoPago = buscarpagosTitulo($codigoVenta);
 
 $cuotas=buscarcantidadcuotapagados($cod_venta)."/".$nroCouta;
 $informacion =array("1" => "exito","2" => $formato=='json' ? $filas : $pagina,"5" => $paginarecibo,"14" => $paginatickect,"3" => number_format($totalventa,'0',',','.'),"4" => number_format($totalpagado,'0',',','.')
@@ -1905,42 +1909,16 @@ $sql= "select  (SELECT COUNT(*) FROM credito cq WHERE cq.cod_venta=vt.cod_venta 
   from venta vt 
  where vt.cod_venta='$CodVenta'    ";
  
- // echo($sql);
- // exit;
- 
-$pagina = "";   
 $stmt = $mysqli->prepare($sql);
 if ( ! $stmt->execute()) {
 echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
 exit;
 }
-$pagina2 = ""; 
-$result = $stmt->get_result();
-$valor= mysqli_num_rows($result);
-$nroRegistro=$valor;
-$styleName="tableRegistroSearch";
- 
-$datos[0]="";
-$datos[1]="";
-$datos[2]="";
-  
-if ($valor>0)
-{
-while ($valor= mysqli_fetch_assoc($result))
-{  
-     
-$plazo = utf8_encode($valor['plazo']);      
-$MontoCouta = utf8_encode($valor['MontoCouta']);   
-$Entrega = utf8_encode($valor['Entrega']);   
- 
+$fila = $stmt->get_result()->fetch_assoc();
+if (!$fila) {
+    return array(0, 0, 0);
 }
-  
-}
-$datos[0]=$plazo;
-$datos[1]=$MontoCouta;
-$datos[2]=$Entrega; 
-return $datos;	
-
+return array($fila['plazo'], $fila['MontoCouta'], $fila['Entrega']);
 }
 
 

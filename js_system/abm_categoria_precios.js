@@ -1632,46 +1632,22 @@ function  AprobarSolicitudAnulacion(estado,motivo,tipo){
 			 datos.append("cod_UsuarioFK" , userid)
  
 					
-			var OpAjax= $.ajax({
-			
-			data: datos,
-			url: "/GoodVentaElectroCasaMaric/php_system/abmventa.php",
-			type:"post",
-	        cache:false,
-			contentType: false,
-			processData: false,
-			  error: function(jqXHR, textstatus, errorThrowm){
-					verCerrarEfectoCargando("")
-					manejadordeerroresjquery(jqXHR.status,textstatus,"abmventana")
-					 return false;
-			},
-			success: function(responseText)
-			{
-			  	 verCerrarEfectoCargando("")
-			Respuesta=responseText;			
-				console.log(Respuesta)
-		try{
-				var datos = $.parseJSON(Respuesta); 
-			Respuesta=datos["1"];  
-			Respuesta=respuestaJqueryAjax(Respuesta)
-			if (Respuesta == true) {				
-				ver_vetana_informativa("DATOS GUARDADOS CORRECTAMENTE")
-				buscarSolicitudAnulacionVenta()
-				verCerrarSolicitudAnulacion()
-			}
-			
-			}catch(error)
-				{
-					 ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR ")
-				var titulo="Error: "+error+" \r\n Consola: "+responseText
-				GuardarArchivosLog(titulo)
-				}
-		 
-					
-			}
-			});
-			
-	
+	$.ajax({
+		data: datos,
+		url: "/GoodVentaElectroCasaMaric/php_system/abmventa.php",
+		type: "post",
+		dataType: "json",
+		contentType: false,
+		processData: false,
+		complete: function (solicitud, estadoRespuesta) {
+			verCerrarEfectoCargando("");
+			if (!confirmarRespuestaOperacionStock(solicitud, estadoRespuesta, "la resolución de la solicitud")) return;
+
+			ver_vetana_informativa("DATOS GUARDADOS CORRECTAMENTE");
+			buscarSolicitudAnulacionVenta();
+			verCerrarSolicitudAnulacion();
+		}
+	});
 }
  
  

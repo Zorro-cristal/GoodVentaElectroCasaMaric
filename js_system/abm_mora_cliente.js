@@ -501,6 +501,8 @@ function verificarcamposMovimientoStock() {
 	abmMovimientoStock(inptCantidadMovimientoStock,inptTipoMovimientoStock , inptMotivoMovimientoStock, accion);
 }
 function abmMovimientoStock(cantidad,tipo,cod_motivo, accion) {
+	var botonGuardar = document.getElementById("btnMovimientoStock");
+	if (botonGuardar.disabled) return;
 	verCerrarEfectoCargando("1")
 	var datos = new FormData();
 	obtener_datos_user();
@@ -514,47 +516,63 @@ function abmMovimientoStock(cantidad,tipo,cod_motivo, accion) {
 	datos.append("cod_localFK", cod_localFKMovimientoStock)
 	datos.append("cod_productoFK", idAbmProductoMovimientoStock)
 	
-	var OpAjax = $.ajax({
+	botonGuardar.disabled = true;
+	$.ajax({
 		data: datos,
 		url: "/GoodVentaElectroCasaMaric/php_system/abmproductos.php",
 		type: "post",
-		cache: false,
+		dataType: "json",
 		contentType: false,
 		processData: false,
-		
-		error: function (jqXHR, textstatus, errorThrowm) {
-			verCerrarEfectoCargando("")
-			manejadordeerroresjquery(jqXHR.status,textstatus,"abmventana")
+		complete: function (solicitud, estado) {
+			botonGuardar.disabled = false;
+			verCerrarEfectoCargando("");
+			if (!confirmarRespuestaOperacionStock(solicitud, estado, "el ajuste de stock")) return;
 
-			return false;
-		},
-		success: function (responseText) {
-			verCerrarEfectoCargando("")
-			Respuesta = responseText;
-			console.log(Respuesta)
-			try {
-				var datos = $.parseJSON(Respuesta);
-				Respuesta = datos["1"];
-				 Respuesta=respuestaJqueryAjax(Respuesta)
-				if (Respuesta == true) {
-					limpiarcamposMovimientoStock()
-					ver_vetana_informativa("DATOS CARGADO CORRECTAMENTE...")
-					idAbmProductoMovimientoStock = ""
-					document.getElementById('inptRegistroSeleccMovimientoStock').value = ''
-					document.getElementById('btnModificarMovimientoStock').backgroundColor = '#b7b7b7'
-					buscarProductosMovimientoStock();
-					verCerrarVentanaMovimientoStock('2','')
-				}
-			} catch (error) {
-				ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR ")
-				var titulo="Error: "+error+" \r\n Consola: "+responseText
-				GuardarArchivosLog(titulo)
-			}
+			limpiarcamposMovimientoStock();
+			ver_vetana_informativa("DATOS CARGADO CORRECTAMENTE...");
+			idAbmProductoMovimientoStock = "";
+			document.getElementById("inptRegistroSeleccMovimientoStock").value = "";
+			document.getElementById("btnModificarMovimientoStock").backgroundColor = "#b7b7b7";
+			buscarProductosMovimientoStock();
+			verCerrarVentanaMovimientoStock("2", "");
 		}
 	});
-
-
 }
+
+function confirmarRespuestaOperacionStock(solicitud, estado, operacion) {
+	var respuesta = solicitud.responseJSON;
+	var codigo = respuesta && respuesta["1"];
+	if (estado === "success" && codigo === "exito") return true;
+
+	var detalle;
+	if (respuesta && typeof respuesta.mensaje === "string" && respuesta.mensaje.trim()) {
+		detalle = respuesta.mensaje.trim();
+	} else if (codigo === "UI") {
+		ir_a_login();
+		detalle = "Volvé a iniciar sesión.";
+	} else if (codigo === "EX") {
+		detalle = "Ya existe un registro de esta operación.";
+	} else if (codigo === "camposvacio" || codigo === "CAMPOSVACIOS") {
+		detalle = "Faltan datos requeridos.";
+	} else if (codigo === "NI" || codigo === "CI") {
+		detalle = "El usuario no tiene acceso a esta operación.";
+	} else if (solicitud.status === 0) {
+		detalle = "Se perdió la conexión. Revisá el historial antes de repetir la operación.";
+	} else if (estado === "parsererror") {
+		detalle = "El servidor envió una respuesta JSON inválida. Revisá el historial antes de repetir la operación.";
+	} else if (solicitud.status >= 400) {
+		detalle = "El servidor respondió con HTTP " + solicitud.status + ". Revisá el historial antes de repetir la operación.";
+	} else {
+		detalle = "La respuesta del servidor no confirmó la operación. Revisá el historial antes de repetirla.";
+	}
+
+	var texto = document.createElement("span");
+	texto.textContent = detalle;
+	ver_vetana_informativa("No se pudo confirmar " + operacion + ". " + texto.innerHTML);
+	return false;
+}
+
 function checkestadoDocumentos(d){
 	if(d=="1"){
 	document.getElementById('inptSeleccEstadoBuscarDocumentos1').checked=true
@@ -756,7 +774,7 @@ function ObtenerdatosMovimientoStock(datostr) {
 	});
 	datostr.className = 'tableRegistroSelec'
 	document.getElementById('btnModificarMovimientoStock').style.backgroundColor="";
-	idAbmProductoMovimientoStock = $(datostr).children('td[id="td_id"]').html();
+	idAbmProductoMovimientoStock = $(datostr).children('td[id="td_id"]').text();
 	document.getElementById('inptRegistroSeleccMovimientoStock').value =  $(datostr).children('td[id="td_datos_1"]').html();
 	document.getElementById('inptProductoMovimientoStock').value =  $(datostr).children('td[id="td_datos_1"]').html();
 	document.getElementById('inptStockActualMovimientoStock').value =  $(datostr).children('td[id="td_datos_6"]').html();

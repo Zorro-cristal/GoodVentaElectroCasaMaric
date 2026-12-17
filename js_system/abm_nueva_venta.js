@@ -5128,46 +5128,24 @@ function abmcancelarventa(stock,montodevuelto,motivo,fecha,cod_venta){
 			 datos.append("fecha" , fecha)
 			 datos.append("cod_venta" , cod_venta)					
 			 datos.append("stock" , stock)					
-			var OpAjax= $.ajax({			
-			data: datos,
-			url: "/GoodVentaElectroCasaMaric/php_system/abmventa.php",
-			type:"post",
-	        cache:false,
-			contentType: false,
-			processData: false,
-			 
-		
-				error: function(jqXHR, textstatus, errorThrowm){
-						verCerrarEfectoCargando("")
-					 manejadordeerroresjquery(jqXHR.status,textstatus,"abmventana")
-					 return false;
-			},
-			success: function(responseText)
-			{
-			  	 verCerrarEfectoCargando("")
-			Respuesta=responseText;			
-				console.log(Respuesta)
-		try{
-				var datos = $.parseJSON(Respuesta); 
-          Respuesta=datos["1"];  		  
-		   Respuesta=respuestaJqueryAjax(Respuesta)
-			   if (Respuesta == true) {		
-					ver_vetana_informativa("DATOS CARGADO CORRECTAMENTE...")
-				 vercerrarOpcionesDeCancelacion("2")
-	document.getElementById('inptMontoDevueltoCancelacion').value=""
-	document.getElementById('inptMotivoCancelacion').value=""
-	document.getElementById('inptFechaVentaCancelacion').value=""
-			}			
-			}catch(error)
-				{
-					ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR ")
-				var titulo="Error: "+error+" \r\n Consola: "+responseText
-				GuardarArchivosLog(titulo)
-				}
-		 
-					
-			}
-			});	
+	$.ajax({
+		data: datos,
+		url: "/GoodVentaElectroCasaMaric/php_system/abmventa.php",
+		type: "post",
+		dataType: "json",
+		contentType: false,
+		processData: false,
+		complete: function (solicitud, estado) {
+			verCerrarEfectoCargando("");
+			if (!confirmarRespuestaOperacionStock(solicitud, estado, "la cancelación de la venta")) return;
+
+			ver_vetana_informativa("DATOS CARGADO CORRECTAMENTE...");
+			vercerrarOpcionesDeCancelacion("2");
+			document.getElementById("inptMontoDevueltoCancelacion").value = "";
+			document.getElementById("inptMotivoCancelacion").value = "";
+			document.getElementById("inptFechaVentaCancelacion").value = "";
+		}
+	});
 }
 function verCerrarquitardevolucionrefinanciamiento2(d){
 	if(d=="1"){
