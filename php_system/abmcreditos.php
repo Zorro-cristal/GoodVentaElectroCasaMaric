@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/cuotas_venta.php';
+require_once __DIR__.'/estado_cuenta_venta.php';
 
 $operacion = $_POST['funt'];
 $operacion = utf8_decode($operacion);
@@ -5512,6 +5513,8 @@ function cuentasacobrar($filtro,$fecha1,$fecha2,$cliente,$documento,$telefono,$p
 {
 $mysqli=conectar_al_servidor();
 $fechahoy=date('Y-m-d');	
+// El listado y su conteo deben incluir tambien la mora pendiente sin capital.
+$condicionSaldo="vt.TipoVenta<>'CONTADO' and (".sqlCuotaCapitalPendiente('cr').">0 or IFNULL(cr.deudaInteres,0)>0)";
 
 
 	$condicionVendedor="";
@@ -5577,9 +5580,9 @@ IFNULL((Select calificacion_cliente from cliente where cod_cliente=cod_clienteFK
 (Select telefono from persona where cod_persona=vt.cod_clienteFK) as telefono,
 		(Select nombre_persona from persona where cod_persona=vt.cod_cobradorFK) as cobradornombre
  from  credito cr inner join venta vt on vt.cod_venta=cr.cod_venta
- where (IFNULL((select sum(pg.Monto) from credito pg where pg.idcredito=cr.idcredito),0)- IFNULL((select sum(pg.descuento) from credito pg where pg.idcredito=cr.idcredito),0))-IFNULL((select sum(pg.Monto) from vw_regularizacion_pagos_saldo pg where pg.cod_creditoFK=cr.idcredito and pg.tipo='Pago Cuota'),0)>0 and
+ where ".$condicionSaldo." and
  (select count(dtv.estado) from detalle_venta dtv where vt.cod_venta=dtv.cod_ventaFK and dtv.estado='Garantia')=0 and
-  IFNULL((Select count(fecha) from cancelaciones where cod_venta=vt.cod_venta limit 1),0)=0  
+  not exists (select 1 from cancelaciones ca where ca.cod_venta=vt.cod_venta)
 ".$condicionCodLocal.$condicionbusquedageneral.$condicioncliente.$condiciondocumento.$condiciontelefono.$condicionfechafiltro.$condicionFecha.$condicionVendedor."  group by cr.cod_venta order by MIN(cr.fechapago) asc, vt.cod_venta asc limit 100 ";
  
 
@@ -5817,13 +5820,7 @@ $pagina.="
 $sqlConteo = "select count(distinct cr.cod_venta) as totalregistro
  from credito cr
  inner join venta vt on vt.cod_venta=cr.cod_venta
- left join (
-     select cod_creditoFK, sum(Monto) as total_pagado
-     from vw_regularizacion_pagos_saldo
-     where tipo='Pago Cuota'
-     group by cod_creditoFK
- ) pagos_cuota on pagos_cuota.cod_creditoFK=cr.idcredito
- where (IFNULL(cr.Monto,0)-IFNULL(cr.descuento,0)-IFNULL(pagos_cuota.total_pagado,0))>0
+ where ".$condicionSaldo."
  and not exists (
      select 1
      from detalle_venta dtv
@@ -5864,6 +5861,7 @@ function mascuentasacobrar($filtro,$fecha1,$fecha2,$cliente,$documento,$telefono
 {
 $mysqli=conectar_al_servidor();
 $fechahoy=date('Y-m-d');	
+$condicionSaldo="vt.TipoVenta<>'CONTADO' and (".sqlCuotaCapitalPendiente('cr').">0 or IFNULL(cr.deudaInteres,0)>0)";
 
 $condicionVendedor="";
 	 if($vendedor!=""){
@@ -5929,9 +5927,9 @@ IFNULL((Select calificacion_cliente from cliente where cod_cliente=cod_clienteFK
 (Select telefono from persona where cod_persona=vt.cod_clienteFK) as telefono,
 		(Select nombre_persona from persona where cod_persona=vt.cod_cobradorFK) as cobradornombre
  from  credito cr inner join venta vt on vt.cod_venta=cr.cod_venta
- where (IFNULL((select sum(pg.Monto) from credito pg where pg.idcredito=cr.idcredito),0)- IFNULL((select sum(pg.descuento) from credito pg where pg.idcredito=cr.idcredito),0))-IFNULL((select sum(pg.Monto) from vw_regularizacion_pagos_saldo pg where pg.cod_creditoFK=cr.idcredito and pg.tipo='Pago Cuota'),0)>0 and
+ where ".$condicionSaldo." and
  (select count(dtv.estado) from detalle_venta dtv where vt.cod_venta=dtv.cod_ventaFK and dtv.estado='Garantia')=0 and
-  IFNULL((Select count(fecha) from cancelaciones where cod_venta=vt.cod_venta limit 1),0)=0  
+  not exists (select 1 from cancelaciones ca where ca.cod_venta=vt.cod_venta)
 ".$condicionCodLocal.$condicionbusquedageneral.$condicioncliente.$condiciondocumento.$condiciontelefono.$condicionfechafiltro.$condicionFecha.$condicionVendedor."  group by cr.cod_venta order by MIN(cr.fechapago) asc, vt.cod_venta asc limit ".$registrocargado.", 100 ";
  
 
