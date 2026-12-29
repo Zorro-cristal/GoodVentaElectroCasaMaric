@@ -1,8 +1,4 @@
 <?php
-use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
-use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
-require_once dirname(__DIR__) . '/php_system/codificacion.php';
-
 require("conexion.php");
 include('quitarseparadormiles.php');
 include("verificar_navegador.php");

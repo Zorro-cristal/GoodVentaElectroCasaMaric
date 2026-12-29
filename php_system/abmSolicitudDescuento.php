@@ -1,7 +1,4 @@
 <?php
-use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
-use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
-require_once __DIR__ . '/codificacion.php';
 
 $operacion = $_POST['funt'];
 $operacion = utf8_decode($operacion);
@@ -33,12 +30,27 @@ exit;
 	
 if($operacion=="nuevo" )
 {
-    $cod_clienteFK = $_POST['cod_clienteFK'] ?? '';
-    $cod_ProductoFK = utf8_decode($_POST['cod_ProductoFK'] ?? '');
-    $cantidad = $_POST['cantidad'] ?? '';
-    $precio = quitarseparadormiles($_POST['precio'] ?? '');
-    $precioproducto = quitarseparadormiles($_POST['precioproducto'] ?? '');
-    abm($user, $cod_ProductoFK, $cantidad, $precio, $precioproducto, $cod_clienteFK, $operacion);
+	
+	
+	$cod_clienteFK=$_POST['cod_clienteFK'];
+	$cod_clienteFK = utf8_decode($cod_clienteFK);
+	$CodUsu=$_POST['CodUsu'];
+	$CodUsu = utf8_decode($CodUsu);
+	$cod_ProductoFK=$_POST['cod_ProductoFK'];
+	$cod_ProductoFK = utf8_decode($cod_ProductoFK);
+	$cantidad=$_POST['cantidad'];
+	$cantidad = utf8_decode($cantidad);
+	$precio=$_POST['precio'];
+	$precio = quitarseparadormiles($precio);
+	
+	$precioproducto=$_POST['precioproducto'];
+	$precioproducto = quitarseparadormiles($precioproducto);
+	
+	
+	
+	
+	abm($CodUsu,$cod_ProductoFK,$cantidad,$precio,$precioproducto,$cod_clienteFK,$operacion);
+
 }
 
 
@@ -214,39 +226,76 @@ exit;
 
 function EditarAprobado($idABM)
 {
-    $mysqli = conectar_al_servidor();
-    $stmt = $mysqli->prepare("UPDATE solicituddescuendo SET estado='Finalizado' WHERE idsolicituddescuendo=? AND estado='Aprobado'");
-    $stmt->bind_param('i', $idABM);
-    $stmt->execute();
-    $finalizado = $stmt->affected_rows === 1;
-    $mysqli->close();
-    echo json_encode($finalizado ? ['1' => 'exito'] : ['1' => 'EX', 'mensaje' => 'La solicitud ya no est? aprobada.']);
-    exit;
+	
+
+$mysqli=conectar_al_servidor();
+
+$fechahoy=date('Y-m-d');
+
+$consulta1="update solicituddescuendo set estado='Finalizado' where idsolicituddescuendo= $idABM";
+
+
+
+$stmt1 = $mysqli->prepare($consulta1);
+if (!$stmt1->execute()) {
+	
+echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);
+exit;
+
 }
 
-function abm($CodUsu, $cod_ProductoFK, $cantidad, $precio, $precioproducto, $cod_clienteFK, $operacion)
-{
-    if ($cod_ProductoFK === '' || !ctype_digit($cod_clienteFK) || (int)$cod_clienteFK <= 0 ||
-        !ctype_digit($cantidad) || (int)$cantidad <= 0 || !ctype_digit($precio) ||
-        !ctype_digit($precioproducto) || (int)$precio <= 0 || (int)$precio >= (int)$precioproducto) {
-        echo json_encode(['1' => 'CAMPOSVACIOS', 'mensaje' => 'Revis? el cliente, el producto, la cantidad y los precios unitarios.']);
-        exit;
-    }
-    if (comprobar_solicitud_pendiente($cod_clienteFK) >= 1) {
-        echo json_encode(['1' => 'EXDES', 'mensaje' => 'Este cliente ya tiene una solicitud de descuento pendiente.']);
-        exit;
-    }
+ mysqli_close($mysqli);
+$informacion =array("1" => "exito");
+echo json_encode($informacion);	
+exit;
+	
+}
 
-    $mysqli = conectar_al_servidor();
-    $fechahoy = date('Y-m-d');
-    $stmt = $mysqli->prepare("INSERT INTO solicituddescuendo
-        (estado, fecha, cod_UsuAprobado, cod_productoFK, cod_usuarioFK, cantidad, precioDescuento, precio, cod_clienteFK)
-        VALUES ('Pendiente', ?, 0, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param('ssiiiii', $fechahoy, $cod_ProductoFK, $CodUsu, $cantidad, $precio, $precioproducto, $cod_clienteFK);
-    $stmt->execute();
-    $mysqli->close();
-    echo json_encode(['1' => 'exito']);
-    exit;
+
+
+function abm($CodUsu,$cod_ProductoFK,$cantidad,$precio,$precioproducto,$cod_clienteFK,$operacion)
+{
+	
+	
+if($cantidad==""  || $precio=="" || $cod_clienteFK == "" ){
+$informacion =array("1" => "camposvacio");
+echo json_encode($informacion);	
+exit;
+}
+
+
+if(comprobar_solicitud_pendiente($cod_clienteFK) >= 1){
+	$informacion =array("1" => "EXDES");
+	echo json_encode($informacion);	
+	exit;
+}
+
+$mysqli=conectar_al_servidor();
+
+
+
+$fechahoy=date('Y-m-d');
+
+$consulta1="Insert into solicituddescuendo (estado, fecha, cod_UsuAprobado, cod_productoFK, cod_usuarioFK, cantidad, precioDescuento,precio,cod_clienteFK)
+values('Pendiente','$fechahoy','0','$cod_ProductoFK','$CodUsu','$cantidad','$precio','$precioproducto','$cod_clienteFK')";
+
+
+
+$stmt1 = $mysqli->prepare($consulta1);
+
+
+
+
+if (!$stmt1->execute()) {
+echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
+exit;
+}
+
+ mysqli_close($mysqli);
+$informacion =array("1" => "exito");
+echo json_encode($informacion);	
+exit;
+	
 }
 
 function comprobar_solicitud_pendiente($cod_clienteFK)
@@ -631,7 +680,7 @@ while(($contador < $total)){
 
 
 	$sql= "select pr.cod_producto,pr.nombre_producto,pr.descripcion_producto,pr.unidad_producto,pr.cod_barra,pr.codProveedor,
-pr.precio_producto,pr.precio_compra,pr.comision,pr.estado,sd.cantidad,sd.precio,sd.precioDescuento,sd.estado as est,sd.fecha,sd.idsolicituddescuendo,
+pr.precio_producto,pr.precio_compra,pr.comision,pr.estado,sd.cantidad,sd.precioDescuento,sd.estado as est,sd.fecha,sd.idsolicituddescuendo,
 (select nombre_persona from persona where cod_persona= sd.cod_UsuAprobado limit 1 ) as aprobadoPor ,
 (select descripcion from categoria where cod_categoria= pr.cod_categoriaFK limit 1 ) as NombreCategoria,
 (select descripcion from impuesto where cod_Impuesto= pr.cod_ImpuestoFK limit 1 ) as NombreImpuesto,
@@ -691,7 +740,6 @@ $filas[]=array(
 	"categoria"=>$NombreCategoria,
 	"unidad"=>$unidad_producto,
 	"cantidad"=>$cantidad,
-	"precio_original_formateado"=>number_format((float)$valor['precio'],0,',','.'),
 	"precio_descuento_formateado"=>number_format($precioDescuento,'0',',','.'),
 	"precio_compra_formateado"=>number_format($precio_compra,'0',',','.'),
 	"comision"=>$comision,
@@ -716,7 +764,7 @@ $styleName=CargarStyleTable($styleName);
 <td   style='width:20%'>".$aprobadoPor."</td>
 <td  id='td_datos_11' style='width:15%'>".$fecha."</td>
 <td   style='width:15%'>".$est."</td>
-<td  id='td_datos_4' style='display:none'>". number_format((float)$valor['precio'],0,',','.')."</td>
+<td  id='td_datos_4' style='display:none'>". number_format($precioDescuento,'0',',','.')."</td>
 <td  id='td_datos_5' style='display:none'>".number_format($precio_compra,'0',',','.')."</td>
 <td  id='td_datos_8' style='display:none'>".$comision."</td>
 <td  id='td_datos_9' style='display:none'>".$estado."</td>

@@ -305,34 +305,7 @@
     font-size: 12px !important;
 }
 
-/* La misma distribución para el encabezado y las filas de venta, solicitud y combo. */
-#divAbmVenta .venta-detalle-cabecera,
-#divAbmVenta #table_abm_detalle_venta > table {
-    width: 100% !important;
-    table-layout: fixed;
-    border-collapse: separate !important;
-    border-spacing: 0 !important;
-}
-
-#divAbmVenta .venta-detalle-cabecera tr,
-#divAbmVenta #table_abm_detalle_venta tr:is([name="tdDetalleVentaOffline"], [name="tdDetalleVenta"]) {
-    display: grid;
-    grid-template-columns: 10% minmax(0, 1fr) 15% 8% 14% 17% 44px;
-    align-items: center;
-}
-
-#divAbmVenta .venta-detalle-cabecera td,
-#divAbmVenta #table_abm_detalle_venta tr:is([name="tdDetalleVentaOffline"], [name="tdDetalleVenta"]) > td {
-    min-width: 0;
-    width: auto !important;
-    overflow-wrap: anywhere;
-}
-
-#divAbmVenta #table_abm_detalle_venta tr[name="tdDetalleVentaOffline"] > [id="td_datos_9"] {
-    display: table-cell !important;
-}
-
-/* Centrar marca, stock, combo y precios. */
+/* Centrar marca, stock, combo y precios; en el detalle, costo, cantidad y total. */
 #divAbmVenta #table_vista_producto_venta [id="td_datos_marca"],
 #divAbmVenta #table_vista_producto_venta [id="td_datos_precio_contado"],
 #divAbmVenta #table_vista_producto_venta [id="td_datos_precios_creditos"],
@@ -340,7 +313,6 @@
 #divAbmVenta #table_vista_producto_venta [id="td_datos_18"],
 #divAbmVenta #table_abm_detalle_venta [id="td_datos_3"],
 #divAbmVenta #table_abm_detalle_venta [id="td_datos_4"],
-#divAbmVenta #table_abm_detalle_venta [id="td_datos_9"],
 #divAbmVenta #table_abm_detalle_venta [id="td_datos_5"],
 #divAbmVenta #table_abm_detalle_venta [id="td_datos_3"] + td:not([id]),
 #divAbmVenta #table_abm_detalle_venta [id="td_datos_5"] + td:not([id]) {
@@ -910,7 +882,7 @@ body.modo-oscuro #divAbmVenta #table_abm_detalle_venta > table:hover td { backgr
 #divAbmVenta .venta-producto-editor > tbody > tr,
 #divAbmVenta .venta-producto-editor > tr {
     display: grid;
-    grid-template-columns: minmax(310px, 2.7fr) 86px 48px 90px 135px minmax(235px, 1.15fr);
+    grid-template-columns: minmax(310px, 2.7fr) 86px 48px 90px 135px minmax(175px, 1.15fr);
     gap: 9px;
     align-items: end;
 }
@@ -953,7 +925,7 @@ body.modo-oscuro #divAbmVenta #table_abm_detalle_venta > table:hover td { backgr
 #divAbmVenta .venta-producto-editor td:nth-child(5) > .pTituloC { grid-column: 1 / -1; }
 #divAbmVenta .venta-producto-editor td:last-child {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px;
 }
 

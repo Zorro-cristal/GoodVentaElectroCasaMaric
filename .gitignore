@@ -2,4 +2,3 @@
 *.md
 __pycache__/
 .codex/
-/php_system/conexion.local.php

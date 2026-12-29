@@ -107,7 +107,6 @@ function buscarDatosEmpresa(){
     // }
 
 				
-if (!obtener_datos_user()) return;
 buscar_datos_del_usuario();
 buscarDatosEmpresa();
  //buscarabmZonaOption()
@@ -276,8 +275,11 @@ function buscarabmLocalOption(){
 
 //buscar datos del usuario
 function buscar_datos_del_usuario(){
-	if (!obtener_datos_user()) return;
+	obtener_datos_user();
 	verCerrarVentanaCargando("1")
+	document.cookie="user="+userid+";max-age=86400;path=/";
+               document.cookie="pass="+passuser+";max-age=86400;path=/";
+			 
 	 var datos = new FormData();
 			
 			 datos.append("user" , userid)
@@ -310,8 +312,7 @@ verCerrarVentanaCargando("2")
 			{
 		
 			
-				borrarSesionApp();
-                window.location="/GoodVentaElectroCasaMaric/app/login.html";
+				window.location="/GoodVentaElectroCasaMaric/app/login.html";
 						return false;
 					
 
@@ -323,7 +324,6 @@ verCerrarVentanaCargando("2")
 		
 		
          var nivel=datos["1"];  
-         guardarSesionApp(userid, passuser);
          var nombre=datos["2"];  
 
 				
@@ -3489,8 +3489,9 @@ CERRAR SESION
 */
 function cerrarSesion(){
 	 verCerrarVentanaCargando("1")	
+	document.cookie="user=;max-age=86400;path=/";
+    document.cookie="pass=;max-age=86400;path=/";
 	obtener_datos_user()
-	borrarSesionApp();
 	  var datos = new FormData();
 			 datos.append("useru" , userid)
 			 datos.append("passu" , passuser)
@@ -3706,7 +3707,7 @@ var buscador=document.getElementById('inptBuscarVistaCobrador').value
 	 $.ajax({
 			
 			data: datos,
-			url: "/GoodVentaElectroCasaMaric/php/abmcobrador.php",
+			url: "/GoodVentaElectroCasaMaric/php_system/abmcobrador.php",
 			type:"post",
 			beforeSend: function(){			
 			

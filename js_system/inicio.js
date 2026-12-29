@@ -530,11 +530,16 @@ var controlMensaje=0;
 var controlPermisos = 0;
  var counter=setInterval(timer,1000);
 		function timer(){
-				if (controlactualizacion == 60) {
-					controlactualizacion = 0;
-					if (controlUsuario === true) {
-						comprobarVersionSistema();
-					}
+				if(controlactualizacion==60){
+			controlactualizacion=0;
+			var codigopc=localStorage.getItem("codpc");
+
+if (codigopc == "undefined" || codigopc == "" || codigopc == "Null" || codigopc == null ) {	
+   resgistrardispositivo()
+   vercerrarventanactualizacion("1")
+}else{
+	controldeactualizacion(codigopc)
+}
 				}
 			controlactualizacion=controlactualizacion+1;
 			
@@ -906,7 +911,14 @@ if(saludo=="si"){
 verCerrarSaludo(nombre)
 }
 
-comprobarVersionSistema(true);
+var codigopc=localStorage.getItem("codpc");
+
+if (codigopc == "undefined" || codigopc == "" || codigopc == "Null" || codigopc == null ) {	
+   resgistrardispositivo()
+   vercerrarventanactualizacion("1")
+}else{
+	controldeactualizacion(codigopc)
+}
 
 
 
@@ -1248,16 +1260,6 @@ try {
 }
 
 var codigodeactualizacion="X-GT-1-JMTG-V5.10";
-function comprobarVersionSistema(alIniciar = false) {
-	const codigopc = localStorage.getItem("codpc");
-	const sinDispositivo = !codigopc || codigopc === "undefined" || codigopc === "Null" || codigopc === "null";
-	// El servidor comprueba la versión del sistema independientemente del registro del dispositivo.
-	controldeactualizacion(sinDispositivo ? "" : codigopc);
-	if (alIniciar && sinDispositivo) {
-		resgistrardispositivo();
-	}
-}
-
 function controldeactualizacion(codigopc) {	
 	obtener_datos_user()
 	var datos = new FormData();
@@ -1271,7 +1273,6 @@ function controldeactualizacion(codigopc) {
 		data: datos,
 		url: "/GoodVentaElectroCasaMaric/php_system/system.php",
 		type: "post",
-		dataType: "json",
 		cache: false,
 		contentType: false,
 		processData: false,
@@ -1296,20 +1297,25 @@ function controldeactualizacion(codigopc) {
         }, false);
         return xhr;
     },
-		error: function (jqXHR, textstatus) {
-			console.warn("No se pudo comprobar la versión del sistema.", jqXHR.status, textstatus);
+		error: function (jqXHR, textstatus, errorThrowm) {
+	
+			return false;
 		},
-		success: function (respuesta) {
-			if (respuesta?.[1] !== "exito" || !["si", "no"].includes(respuesta[2])) {
-				console.warn("Respuesta inesperada al comprobar la versión del sistema.", respuesta?.[1]);
-				return;
-			}
-			const ventana = document.getElementById("divActualizarSistema");
-			const visible = ventana.style.display !== "none";
-			if (respuesta[2] === "no" && !visible) {
-				vercerrarventanactualizacion("1");
-			} else if (respuesta[2] === "si" && visible) {
-				vercerrarventanactualizacion("2");
+		success: function (responseText) {
+			Respuesta = responseText;
+			console.log(Respuesta)
+			try {
+				var datos = $.parseJSON(Respuesta);
+				Respuesta = datos["1"];
+		
+				if (Respuesta == "exito") {
+				var control = datos["2"];
+				if(control=="no"){
+					  vercerrarventanactualizacion("1")
+				}
+				}
+			} catch (error) {
+           console.log(error)
 			}
 		}
 	});
@@ -1363,6 +1369,7 @@ function resgistrardispositivo(codigopc) {
 				Respuesta = datos["1"];			
 				if (Respuesta == "exito") {
 				localStorage.setItem("codpc",codigopc);
+				vercerrarventanactualizacion("1")
 				}
 			} catch (error) {
            console.log(error)

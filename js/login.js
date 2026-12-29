@@ -13,32 +13,112 @@ function verificardatos(){
 	entrar_al_sistema(user,pass);
 }
 
-function entrar_al_sistema(usuario, clave) {
-    ver_cerrar_ventana_cargando(1);
-    $.ajax({
-        url: "/GoodVentaElectroCasaMaric/php/login.php",
-        type: "post",
-        dataType: "text",
-        data: {user: usuario, pass: clave, navegador: obtener_navegor_en_uso()},
-        complete: function () {
-            ver_cerrar_ventana_cargando(2);
-        },
-        error: function () {
-            ver_vetana_informativa("ERROR DE CONEXIÓN", "#");
-        },
-        success: function (respuesta) {
-            if (respuesta.trim() === "UI") {
-                ver_vetana_informativa("USUARIO O CONTRASEÑA INCORRECTA", "#");
-                return;
-            }
-            var sesion = JSON.parse(respuesta);
-            guardarSesionApp(sesion[2], sesion[1]);
-            window.location.assign("/GoodVentaElectroCasaMaric/app/inicio.html");
-        }
-    });
+function entrar_al_sistema(datos1,datos2){
+	
+	ver_cerrar_ventana_cargando(1);
+	var navegador=obtener_navegor_en_uso()
+	 var datos = new FormData();
+			
+			 datos.append("user" , datos1)
+			 datos.append("pass" , datos2)
+			 datos.append("navegador" , navegador)
+			var OpAjax= $.ajax({
+			
+			data: datos,
+			url: "/GoodVentaElectroCasaMaric/php/login.php",
+			type:"post",
+	        cache:false,
+			contentType: false,
+			processData: false,
+				error: function(jqXHR, textstatus, errorThrowm){
+					 ver_vetana_informativa("ERROR DE CONECCIÓN","#")
+	ver_cerrar_ventana_cargando(2);
+					 return false;
+			},
+			success: function(responseText)
+			{
+			  	 	ver_cerrar_ventana_cargando(2);
+			Respuesta=responseText;	
+			
+				console.log(Respuesta)
+	
+		 if (Respuesta=="UI")
+			{
+		
+			
+				ver_vetana_informativa("USURIO O CONTRASEÑA INCORRECTA...","#")
+						return false;
+					
+
+
+			}
+			
+			if (Respuesta!="error")
+			{
+		
+		var datos = $.parseJSON(Respuesta); 
+         var p=datos["1"];  
+         var u=datos["2"];  
+		 document.cookie="user="+u+";max-age=86400;path=/";
+               document.cookie="pass="+p+";max-age=86400;path=/";
+  window.location="/GoodVentaElectroCasaMaric/app/inicio.html?p="+p+"&q="+u;
+				
+				document.getElementById('inpt_user').value=""
+	     document.getElementById('inpt_pass').value=""
+				
+					
+					
+
+
+			}
+			else
+			{
+			
+	
+					 ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR","#")
+
+
+			}
+			
+			
+		 
+					
+			}
+			});
+			
+	
+	
 }
 
-var imgCargandoA="<img src='/GoodVentaElectroCasaMaric/iconos/cargando.gif' style='width:30px' />"
+ /*Obtener navegador en uso*/
+	 function obtener_navegor_en_uso()
+	 {
+	 	var navegador =navigator.userAgent;
+		var na ;
+		if((na=navegador.indexOf('MSIE'))!==-1)
+		{
+		  navegador = "explorer";
+		}else{
+		if((na=navegador.indexOf('OPERA'))!==-1)
+		{
+		  navegador = "opera";
+		}else{
+		if((na=navegador.indexOf('Chrome'))!==-1)
+		{
+		  navegador = "chrome";
+		}else{
+		if((na=navegador.indexOf('Firefox'))!==-1)
+		{
+		  navegador = "Firefox";
+		}else{
+		navegador ="otros";
+		}
+	       }
+		   }
+		   }
+		return navegador ;   
+	 }
+	 var imgCargandoA="<img src='/GoodVentaElectroCasaMaric/iconos/cargando.gif' style='width:30px' />"
 	 function ver_cerrar_ventana_cargando(d){
 	if(d=="1"){
 		 

@@ -1,8 +1,4 @@
 <?php
-use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
-use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
-require_once __DIR__ . '/codificacion.php';
-
 require("conexion.php");
 include("verificar_navegador.php");
 include("buscar_nivel.php");

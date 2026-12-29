@@ -1,27 +1,110 @@
 <?php
 
-use function CasaMaric\Codificacion\aLatin1;
 
-require_once dirname(__DIR__) . '/php_system/codificacion.php';
-require_once __DIR__ . '/conexion.php';
-require_once dirname(__DIR__) . '/php_system/sesiones.php';
+//cargar achivos importantes
+require("conexion.php");
 
-mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-try {
-    $login = aLatin1($_POST['user'] ?? '');
-    $clave = aLatin1($_POST['pass'] ?? '');
-    $navegador = aLatin1($_POST['navegador'] ?? '');
-    if ($login === '' || $clave === '') {
-        $respuesta = [1 => 'UI'];
-    } else {
-        $mysqli = conectar_al_servidor();
-        $stmt = $mysqli->prepare("SELECT cod_cobrador FROM cobrador WHERE estado = 'Activo' AND usu = ? AND con = ? LIMIT 1 FOR UPDATE");
-        $stmt->bind_param('ss', $login, $clave);
-        $respuesta = iniciar_sesion($mysqli, $stmt, $navegador, 'App');
-    }
-} catch (Throwable $error) {
-    error_log('Error al iniciar sesión: ' . $error->getMessage());
-    http_response_code(500);
-    $respuesta = [1 => 'error'];
+function verificar()
+{
+	
+	
+	
+	$user=$_POST['user'];
+$user = utf8_decode($user);
+	$pass=$_POST['pass'];
+$pass = utf8_decode($pass);
+$navegador=$_POST['navegador'];
+$navegador = utf8_decode($navegador);
+
+	login($user,$pass,$navegador);
+
 }
-echo $respuesta[1] === 'UI' ? 'UI' : json_encode($respuesta);
+
+
+function login($user,$pass,$navegador)
+{
+	$mysqli=conectar_al_servidor();
+	 $pagina='';
+		$sql= "Select * from cobrador where  usu='$user' and con='$pass' and estado='Activo'";
+   $stmt = $mysqli->prepare($sql);
+  
+if ( ! $stmt->execute()) {
+   echo "Error";
+   exit;
+}
+ 
+	$result = $stmt->get_result();
+ $valor= mysqli_num_rows($result);
+ 
+ if ($valor>0)
+ {
+	  while ($valor= mysqli_fetch_assoc($result))
+	  {
+		   $iduser=$valor['cod_cobrador'];
+		  cargar_datos_de_seguridad($iduser,$navegador);
+		  
+		      
+			  
+	  }
+ }else{
+	 echo "UI";
+	 exit;
+ }
+ 
+ 
+ 
+
+}
+
+function cargar_datos_de_seguridad($usuario,$nav)
+{
+		$id_na = rand(100,5000);
+		$mysqli=conectar_al_servidor();
+
+
+	$consulta="DELETE FROM seguridad where id_usuario=?";
+ 
+  $stmt = $mysqli->prepare($consulta);
+
+
+$ss='s';
+
+$stmt->bind_param($ss,$usuario); 
+
+
+if ( ! $stmt->execute()) {
+   echo "Error";
+   exit;
+}
+
+$id_na=base64_encode($id_na);
+$id_na = str_replace("=","+",$id_na); 	
+$consulta="Insert into seguridad (id_usuario,navegador,pass) values(?,?,?)";
+
+$stmt = $mysqli->prepare($consulta);
+
+
+$ss='sss';
+
+$stmt->bind_param($ss,$usuario,$nav,$id_na); 
+
+
+if ( ! $stmt->execute()) {
+   echo "Error";
+   exit;
+}
+
+
+$informacion =array("1" => $id_na,"2" => $usuario );
+echo json_encode($informacion);	
+exit;
+
+
+
+}
+
+
+
+
+verificar();
+?>

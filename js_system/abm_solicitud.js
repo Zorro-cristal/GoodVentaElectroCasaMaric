@@ -2748,19 +2748,25 @@ function BuscarImprimirSolicitudCredito(){
 }
 
 
-function verCerrarDescuento(fila){
-	const ventana = document.getElementById("divDescuentoProductoDetalle");
-	if (ventana.style.display === "") {
-		ventana.style.display = "none";
-		return;
+function verCerrarDescuento(){
+	// if(promoproducto !== "NO"){
+		// ver_vetana_informativa('ESTE PRODUCTO NO ESTÁ EN PROMO');
+		// return;
+	// }
+	if(document.getElementById("divDescuentoProductoDetalle").style.display==""){
+		document.getElementById("divDescuentoProductoDetalle").style.display="none"
+		
+	}else{	
+/* if(controlacceso("VERINFORMEDEMETAS","accion")==false){return;}	 */
+
+		document.getElementById("divDescuentoProductoDetalle").style.display=""
+		
+		if(document.getElementById('inptProductoVenta').value !== ""){
+			limpiarcampossolicituddescuento()
+			obtenerdatosvistaSolicitudDescuento()
+		}
+		
 	}
-	if (!controlacceso2("SOLICITARDESCUENTODEPRODUCTOS", "accion")) {
-		ver_vetana_informativa("NO TENÉS PERMISO PARA SOLICITAR DESCUENTOS");
-		return;
-	}
-	if (!obtenerdatosvistaSolicitudDescuento(fila)) return;
-	ventana.style.display = "";
-	document.getElementById("inptPrecioDetalleDescuento").focus();
 }
 
 // CARGAR ARCHIVO CLIENTE GARANTE

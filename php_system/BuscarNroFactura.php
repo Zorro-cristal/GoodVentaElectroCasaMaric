@@ -72,7 +72,7 @@ if ( ! $stmt->execute()) {
 		  
 		  
 		  $Cod_Nro=$valor['Cod_Nro'];
-            $nro = $valor['nro'];
+		  	  $nro=utf8_encode($valor['nro']);
 		  	 $datos[0]=$Cod_Nro;
 			$datos[1]=$nro;
 			    	 

@@ -1,8 +1,4 @@
 <?php
-use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
-use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
-require_once __DIR__ . '/codificacion.php';
-
 
 $operacion = $_POST['funt'];
 $operacion = utf8_decode($operacion);

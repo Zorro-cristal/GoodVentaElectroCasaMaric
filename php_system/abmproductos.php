@@ -1,8 +1,4 @@
 <?php
-use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
-use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
-require_once __DIR__ . '/codificacion.php';
-
 require("conexion.php");
 include("verificar_navegador.php");
 include('quitarseparadormiles.php');
@@ -701,7 +697,7 @@ buscarinformedepositolistado($fecha1,$fecha2,$cod_localFK);
  	$buscar=utf8_decode($buscar);
 	$local=$_POST["local"];
  	$local=utf8_decode($local);
-	buscarporcodigo($buscar, $local, ($_POST['vista'] ?? '') === 'venta', ($_POST['conDescuento'] ?? '') === 'true');
+ 	buscarporcodigo($buscar,$local);
  }
  
  if($operacion=="buscarconsultarprecios"){
@@ -1262,7 +1258,7 @@ exit;
 
 /*AUDITORIA*/
 	date_default_timezone_set('America/Anguilla');    
-$fecha_inser_edit = date('Y-m-d H:i:s');
+$fecha_inser_edit = date('Y-m-d | h:i:sa', time()); 
 	 $user=$_POST['useru'];
     $user = utf8_decode($user);
 
@@ -1697,7 +1693,7 @@ exit;
 
 /*AUDITORIA*/
 	date_default_timezone_set('America/Anguilla');    
-$fecha_inser_edit = date('Y-m-d H:i:s');
+$fecha_inser_edit = date('Y-m-d | h:i:sa', time()); 
 	 $user=$_POST['useru'];
     $user = utf8_decode($user);
 
@@ -4179,7 +4175,7 @@ echo json_encode($informacion);
 exit;
 }
 
-function  buscarporcodigo($buscar, $local, $esVenta = false, $conDescuento = false)
+function  buscarporcodigo($buscar,$local)
 {
 $mysqli=conectar_al_servidor();
 $formatoJson=solicitarFormatoJsonProductos();
@@ -4234,11 +4230,7 @@ $NombreCategoria = utf8_encode($valor['NombreCategoria']);
 $NombreImpuesto = utf8_encode($valor['NombreImpuesto']); 
 $NombreMarca = utf8_encode($valor['NombreMarca']); 
 $porcentaje = utf8_encode($valor['porcentaje']); 
-if ($esVenta) {
-    [$precio_producto, $paginaprecios] = preciosProductoVenta($cod_producto, $cod_localFK, $precio_producto, $comision, $conDescuento);
-} else {
-    $paginaprecios = buscardetallesprecios($cod_producto, $precio_producto, $comision);
-}
+$paginaprecios=buscardetallesprecios($cod_producto, $precio_producto,$comision);
 if($cod_producto=="13603"){
 	$stock_producto = "1";
 }
@@ -4799,20 +4791,6 @@ exit;
 }
 
 
-function preciosProductoVenta($producto, $local, $precioBase, $comision, $conDescuento)
-{
-    $lista = buscarListaDetallePrecioProductos($producto, $local, 1);
-    if ($lista[0] == 0) {
-        return [$precioBase, buscardetallesprecios($producto, $precioBase, $comision), 'Sin Credito'];
-    }
-    $contado = buscarListaDetallePrecioProductos($producto, $local, 3);
-    $credito = buscarListaDetallePrecioProductos($producto, $local, 2);
-    $precio = $conDescuento ? $contado[4] : $contado[3];
-    $opciones = $conDescuento ? $credito[6] : $credito[1];
-    $resumen = $conDescuento ? $credito[5] : $credito[2];
-    return [$precio, $opciones, $resumen === '' ? 'Sin Credito' : $resumen];
-}
-
 function  buscarvistaVenta($buscar,$local, $ConDescuento)
 {
 $mysqli=conectar_al_servidor();
@@ -4919,9 +4897,35 @@ $styleProveedor="";
 /* if($cod_producto=="13603"){
 	$stock_producto = "1";
 } */
-[$Precio_contado2, $paginaprecios, $paginapreciosb2] = preciosProductoVenta(
-    $cod_producto, $Cod_local, $precio_producto, $comision, $ConDescuento === 'true'
-);
+$Precio_contado=buscarListaDetallePrecioProductos($cod_producto,$Cod_local,3);
+$controlPrecio = buscarListaDetallePrecioProductos($cod_producto,$Cod_local,1);
+$paginapreciosb=buscarListaDetallePrecioProductos($cod_producto,$Cod_local,2);
+
+if($controlPrecio[0]==0){
+	$paginaprecios=buscardetallesprecios($cod_producto, $precio_producto,$comision);
+	$Precio_contado2=$precio_producto;
+ 
+}else{
+	if ($ConDescuento == "true") {
+		$paginaprecios=$paginapreciosb[6];
+		$Precio_contado2=$Precio_contado[4];
+	} else {
+		$paginaprecios=$paginapreciosb[1];
+		$Precio_contado2=$Precio_contado[3];
+	}
+}
+
+
+
+if($paginapreciosb[2]==""){
+	$paginapreciosb2="Sin Credito";	
+}else{
+	if ($ConDescuento == "true") {
+		$paginapreciosb2=$paginapreciosb[5];
+	} else {
+		$paginapreciosb2=$paginapreciosb[2];
+	}
+}
 
 $filas[]=crearRegistroProductoListado(
    $cod_producto,$cod_barra,$nombre_producto,$descripcion_producto,$unidad_producto,

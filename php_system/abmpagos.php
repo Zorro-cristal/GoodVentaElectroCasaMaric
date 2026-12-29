@@ -1,7 +1,4 @@
 <?php
-use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
-use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
-require_once __DIR__ . '/codificacion.php';
 require_once __DIR__.'/cuotas_venta.php';
 require("conexion.php");
 include('quitarseparadormiles.php');
@@ -1435,20 +1432,18 @@ $descripcion="ventas";
 $mysqli=conectar_al_servidor(); 
 
 if($monto>0){
-    // El cobro en caja no tiene coordenadas de cobranza móvil.
-    $stmt1 = $mysqli->prepare("INSERT INTO pago
-        (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,tipo,tipopago,codCaja,codApertura,
-         descripcion,cod_tipoPagoFK,nrofactura,lat,lot,titulocuota,nroventa,condi,desde)
-        SELECT cr.idcredito,?,CURDATE(),vt.cod_cobradorFK,vt.cod_venta,vt.comision,'Pago Cuota','Efectivo',
-               ?,?,?,?,?,0,0,cr.plazo,vt.cuenta,'NUEVO','SISTEMA'
-        FROM credito cr JOIN venta vt ON vt.cod_venta=cr.cod_venta
-        WHERE cr.cod_venta=? AND cr.plazo='Contado' LIMIT 1");
-    $stmt1->bind_param('sssssss', $monto, $cajapredeterminada, $codApertura, $descripcion, $tipopago, $nrofactura, $cod_venta);
-    $stmt1->execute();
-    if ($stmt1->affected_rows !== 1) {
-        echo json_encode(['1' => 'VENTA_NO_ENCONTRADA']);
-        exit;
-    }
+	
+$consulta1="Insert into pago (cod_creditoFK,Monto,Fecha,cod_cobradorFK,cod_venta_fk,comision,tipo,tipopago,codCaja,codApertura,descripcion,cod_tipoPagoFK,nrofactura)
+values((select idcredito from credito where cod_venta='$cod_venta' and plazo='Contado' limit 1),'$monto',CURDATE(),'$datosventa[5]','$cod_venta','$datosventa[18]','Pago Cuota','Efectivo','$cajapredeterminada','$codApertura','$descripcion','$tipopago','$nrofactura')";
+
+
+$stmt1 = $mysqli->prepare($consulta1);
+
+if (!$stmt1->execute()) {
+echo trigger_error('The query execution failed; MySQL said ('.$stmt1->errno.') '.$stmt1->error, E_USER_ERROR);
+exit;
+
+}
 }
   
 
@@ -4034,15 +4029,15 @@ while ($valor= mysqli_fetch_assoc($result))
 
 
 
-$cod_detalle = $valor['cod_detalle'];
+$cod_detalle = utf8_decode($valor['cod_detalle']); 
 if($observacion!=""){
 	if($valor['detalleproducto']!=""){
-	$detalleproducto = $observacion." *".$valor['detalleproducto'];
+	$detalleproducto = $observacion." *".utf8_decode($valor['detalleproducto']);
 	}else{
 	$detalleproducto = $observacion;
 	}
 }else{
-	$detalleproducto = " *".$valor['detalleproducto'];
+	$detalleproducto = " *".utf8_decode($valor['detalleproducto']);
 }
      
 editardetallesventacredito($detalleproducto,$cod_detalle);
@@ -4057,9 +4052,8 @@ function editardetallesventacredito($detalleproducto,$cod_detalle)
 {
 	
 $mysqli=conectar_al_servidor(); 
-$consulta1="Update detalle_venta set detalleproducto=? where cod_detalle=?";
+$consulta1="Update detalle_venta set detalleproducto='$detalleproducto' where cod_detalle='$cod_detalle'  ";	
 $stmt1 = $mysqli->prepare($consulta1);
-$stmt1->bind_param('si', $detalleproducto, $cod_detalle);
 
 if (!$stmt1->execute()) {
 echo trigger_error('The query execution failed; MySQL said ('.$stmt->errno.') '.$stmt->error, E_USER_ERROR);

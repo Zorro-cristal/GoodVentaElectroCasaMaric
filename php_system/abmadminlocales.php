@@ -1,8 +1,4 @@
 <?php
-use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
-use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
-require_once __DIR__ . '/codificacion.php';
-
 
 // PHP descarta todo $_POST cuando el cuerpo supera post_max_size.
 $limitePost = trim(ini_get('post_max_size'));
