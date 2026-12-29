@@ -1,4 +1,8 @@
 <?php
+use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
+use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
+require_once __DIR__ . '/codificacion.php';
+
 require_once __DIR__.'/cuotas_venta.php';
 require_once __DIR__.'/estado_cuenta_venta.php';
 
@@ -2780,11 +2784,12 @@ function generarCuotasdesdeventa($idGaranteFk,$pagoentrega,$cod_venta,$Monto,$me
 			$cuotas="Entrega";
 			
 		$mysqli=conectar_al_servidor(); 
-	$consulta="Insert into credito (plazo, 	fechapago, cod_venta, Monto, Esado,Nro_recibo,tipo,dias,interes,total,totaldeuda,deudaInteres)
-			values('$cuotas',(select fecha_venta from venta where cod_venta='$cod_venta' limit 1),'$cod_venta','$entrega','Pendiente','0','ENTREGA','$dias','$interes','$entrega','$entrega',0)";
-
-	$stmt = $mysqli->prepare($consulta);
-
+	$stmt = $mysqli->prepare("INSERT INTO credito
+        (plazo,fechapago,cod_venta,Monto,Esado,Nro_recibo,tipo,dias,interes,total,totaldeuda,deudaInteres,
+         totalinteres,descuento,condi,desde)
+        SELECT ?,fecha_venta,cod_venta,?,'Pendiente','0','ENTREGA',?,?,?,?,0,0,0,'NUEVO','SISTEMA'
+        FROM venta WHERE cod_venta=?");
+    $stmt->bind_param('sssssss', $cuotas, $entrega, $dias, $interes, $entrega, $entrega, $cod_venta);
 if ( ! $stmt->execute()) {
    echo "Error";
    exit;
@@ -3014,7 +3019,7 @@ cr.interes,cr.tipo , ifnull((select sum(Monto) from vw_regularizacion_pagos_sald
  inner join cliente cl on vt.cod_clienteFK=cl.cod_cliente
  where vt.cod_venta='$buscar'  order by  fechapago asc ";
  
-$datos;
+$datos = [];
 $idcredito = "";    
 $plazo = "";  
 $fechapago = "";          
@@ -3394,14 +3399,13 @@ exit;
 	
 function insertarcuotas($plazo, $fechapago, $cod_venta, $Monto, $Esado,$Nro_recibo,$descuento,$dias,$interes,$total){
 		$mysqli=conectar_al_servidor();
-			$consulta="Insert into credito (plazo, 	fechapago, cod_venta, Monto, Esado,Nro_recibo,dias,interes,total,descuento,deudaInteres)
-			values('$plazo','$fechapago','$cod_venta','$Monto','$Esado','$Nro_recibo','$dias','$interes','$total','$descuento',0)";	
-			
-			
-			
-
-	$stmt = $mysqli->prepare($consulta);
-
+			$stmt = $mysqli->prepare("INSERT INTO credito
+        (plazo,fechapago,cod_venta,Monto,Esado,Nro_recibo,dias,interes,total,descuento,deudaInteres,
+         totalinteres,totaldeuda,condi,desde)
+        VALUES (?,?,?,?,?,?,?,?,?,?,0,0,?,'NUEVO','SISTEMA')");
+    $totaldeuda = $total - $descuento;
+    $stmt->bind_param('sssssssssss', $plazo, $fechapago, $cod_venta, $Monto, $Esado, $Nro_recibo,
+        $dias, $interes, $total, $descuento, $totaldeuda);
 if ( ! $stmt->execute()) {
    echo "Error";
    exit;

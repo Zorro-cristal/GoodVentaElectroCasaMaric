@@ -1693,17 +1693,20 @@ function obtenerdatosvistaproductodesdeventa(datostr) {
 		document.getElementById('inptDescuentoProductoVenta').value = "0";
 		document.getElementById('inptComisionVenta').value = "0";
 		document.getElementById('inptObservacionDetalleVenta').value = "Contado";
-		if(document.getElementById("inptSeleccTipoVenta").value=="CREDITO"){ 
-		document.getElementById('inptObservacionDetalleVenta').value = "Credito";
-		document.getElementById("inptCostoProductoVenta").value= $("#inpTSeleccCosto option:first").val();
-		preciocostocredito=QuitarSeparadorMilValor(document.getElementById("inptCostoProductoVenta").value)
-		}
 		precioMinimoProducto= $(datostr).children('td[id="td_datos_17"]').html();
+		actualizarPrecioProductoVenta();
+}
+
+function actualizarPrecioProductoVenta() {
+		if (document.getElementById("inptSeleccTipoVenta").value === "CREDITO") {
+			seleccionarPrimerPlanVenta();
+		} else {
+			calcular_total_venta();
+		}
 		document.getElementById('btnAddDetallesaVenta').style.backgroundColor = "#2196F3";
-		document.getElementById('btnSolicitarDescuento').style.backgroundColor = "#4caf50";
+		const puedeSolicitar = controlacceso2("SOLICITARDESCUENTODEPRODUCTOS", "accion");
+		document.getElementById('btnSolicitarDescuento').style.display = puedeSolicitar ? "" : "none";
 		document.getElementById('inptCantProductoVenta').focus();
-		calcularTotalVentasCosto(document.getElementById('inptCostoProductoVenta'))
-		// buscardetallespreciodesdevista("vistaventa");
 }
 
 
@@ -1734,6 +1737,7 @@ function EnviarProductoDesde() {
 		
 		
 		var controlstock = $(datostr).children('td[id="td_datos_15"]').html();
+		StockVenta = controlstock;
 		
 		if( accesosuser["STOCK0"]["accion"]!="SI")
 	{
@@ -1750,19 +1754,12 @@ function EnviarProductoDesde() {
 		preciocostocontado=QuitarSeparadorMilValor(preciocostocontado)
 		preciocostocredito=QuitarSeparadorMilValor(preciocostocontado)
 		document.getElementById('inpTSeleccCosto').innerHTML = $(datostr).children('td[id="td_datos_11"]').html();
-		document.getElementById('inpTotalCostoVenta').value = $(datostr).children('td[id="td_datos_4"]').html();
 		document.getElementById('inptCantProductoVenta').value = "1";
 		document.getElementById('inptDescuentoProductoVenta').value = "0";
 		document.getElementById('inptObservacionDetalleVenta').value = "Contado";
 		document.getElementById('inptDetallesVentaProductos').value = "";
-		document.getElementById('btnAddDetallesaVenta').style.backgroundColor = "#2196F3";
-		document.getElementById('btnSolicitarDescuento').style.backgroundColor = "#4caf50";
 		document.getElementById("inptComisionVenta").value = $(datostr).children('td[id="td_datos_8"]').html();
-		if(document.getElementById("inptSeleccTipoVenta").value=="CREDITO"){
-		document.getElementById('inptObservacionDetalleVenta').value = "";
-		document.getElementById("inptCostoProductoVenta").value= $("#inpTSeleccCosto option:first").val();
-		preciocostocredito=QuitarSeparadorMilValor(document.getElementById("inptCostoProductoVenta").value)
-		}
+		actualizarPrecioProductoVenta();
 	}
 	
 	if (controlseleccvistaproducto == "compra") {
@@ -1922,6 +1919,11 @@ function buscarProductoPorCodigo2(codigo,d) {
 		"formato": "json",
 		"funt": "buscarporcodigo"
 	};
+	if (d === "venta") {
+		datos.vista = "venta";
+		datos.local = document.getElementById("inptlocalVenta").value;
+		datos.conDescuento = document.getElementById("checkDescuentoBuscarProducto").checked;
+	}
 	$.ajax({
 		data: datos,
 		url: "/GoodVentaElectroCasaMaric/php_system/abmproductos.php",

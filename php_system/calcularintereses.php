@@ -1,5 +1,6 @@
 <?php
-
+use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
+require_once __DIR__ . '/codificacion.php';
 
 function calcularintereses2($buscar,$fecha1,$fecha2,$filtro1,$filtro2,$filtro3,$actualizar)
 {

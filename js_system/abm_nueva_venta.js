@@ -49,6 +49,8 @@ function limpiarcamposventa(ctrl) {
 	idDetalleVenta = "";
 	idabmVenta = ""
 	idFkProducto = ""
+	document.getElementById("btnSolicitarDescuento").style.display = "none";
+	elementotablasolicitudventa = "";
 	codSolcirudFK = "";
 	var f = new Date();
 	var dia = f.getDate()
@@ -337,8 +339,7 @@ controlDetalle=1;
 		}
 		document.getElementById("inpTSeleccCosto").disabled=false
 		document.getElementById('inptSeleccTipoVenta').style.backgroundColor=""
-		document.getElementById("inptCostoProductoVenta").value= $("#inpTSeleccCosto option:first").val();
-		preciocostocredito= QuitarSeparadorMilValor($("#inpTSeleccCosto option:first").val());	
+		if (idFkProducto) seleccionarPrimerPlanVenta();
 	   
 	   
 	}else{
@@ -353,8 +354,10 @@ controlDetalle=1;
 		}
 		}
 		document.getElementById("inpTSeleccCosto").disabled=true		
-		$("#inpTSeleccCosto option[id='contado'").attr("selected",true);
-		seleccionarprecios(document.getElementById("inpTSeleccCosto"))
+		if (idFkProducto && preciocostocontado) {
+			document.getElementById("inptCostoProductoVenta").value = separadordemilesnumero(preciocostocontado);
+			document.getElementById("inptObservacionDetalleVenta").value = "Contado";
+		}
 		document.getElementById('inptSeleccTipoVenta').style.backgroundColor="#c0e2fd"
 	}
 	ajustarColumnasPrecioVistaVenta();
@@ -409,39 +412,67 @@ function EditarDatosClienteDesdeVenta(){
    verCerrarVentanaAbmCliente("1", "2")
   
 }
-function calcular_total_venta() {
-	var c = QuitarSeparadorMilValor(document.getElementById('inptCantProductoVenta').value);
-	var t = QuitarSeparadorMilValor(document.getElementById('inptCostoProductoVenta').value);
-	var d = QuitarSeparadorMilValor(document.getElementById('inptDescuentoProductoVenta').value);
-	if(t>0){
-	if (isNaN(c)) {
-		document.getElementById('inptCantProductoVenta').value = 0;
-		c = 0;
-	}
-	if (isNaN(d)) {
-		document.getElementById('inptDescuentoProductoVenta').value = 0;
-		d = 0;
-	}
-	var c = parseFloat(c);
-	var t = parseFloat(t);
-	document.getElementById('inpTotalCostoVenta').value = (t * c)-d;
-	//separadordemiles(document.getElementById('inpt_interes_pago_venta'))
-	separadordemiles(document.getElementById('inpTotalCostoVenta'))
-	separadordemiles(document.getElementById('inptDescuentoProductoVenta'))
-	separadordemiles(document.getElementById('inptCostoProductoVenta'))
-	
-	if(d>0){
-		var obs=$("select[id=inpTSeleccCosto]").children(":selected").text() 
-		document.getElementById("inptObservacionDetalleVenta").value=obs+", Descuento: "+d
-	}
-	}else{
-	  document.getElementById('inpTotalCostoVenta').value=t*c
-	}
-
+function esCantidadVentaValida(valor) {
+    return /^[0-9]+$/.test(valor) && Number.isSafeInteger(Number(valor)) && Number(valor) > 0;
 }
+
+function validarCantidadVenta(campo) {
+    if (esCantidadVentaValida(campo.value)) {
+        calcular_total_venta();
+        return;
+    }
+
+    document.getElementById('inpTotalCostoVenta').value = '';
+    if (campo.value !== '') {
+        campo.value = '';
+        mostrarMensajeError("La cantidad debe ser un entero mayor que cero.");
+    }
+}
+
+function calcularImportesVenta(cantidad, precio, descuento) {
+    const precioUnitario = Number(QuitarSeparadorMilValor(precio));
+    const rebaja = Number(QuitarSeparadorMilValor(descuento));
+    const bruto = Number(cantidad) * precioUnitario;
+    if (!esCantidadVentaValida(cantidad) || !Number.isSafeInteger(precioUnitario) || precioUnitario <= 0 ||
+        !Number.isSafeInteger(bruto) || !Number.isSafeInteger(rebaja) || rebaja < 0 || rebaja > bruto) {
+        return null;
+    }
+    return { bruto, descuento: rebaja, subtotal: bruto - rebaja };
+}
+
+function calcular_total_venta() {
+    const precio = document.getElementById('inptCostoProductoVenta');
+    const descuento = document.getElementById('inptDescuentoProductoVenta');
+    const cantidad = document.getElementById('inptCantProductoVenta').value;
+    const importes = calcularImportesVenta(cantidad, precio.value, descuento.value);
+    document.getElementById('inpTotalCostoVenta').value = importes ? separadordemilesnumero(importes.subtotal) : '';
+    if (!importes) return false;
+
+    precio.value = separadordemilesnumero(QuitarSeparadorMilValor(precio.value));
+    descuento.value = separadordemilesnumero(importes.descuento);
+    if (importes.descuento > 0) {
+        const obs = $("#inpTSeleccCosto option:selected").text();
+        document.getElementById("inptObservacionDetalleVenta").value = obs + ", Descuento: " + importes.descuento;
+    }
+    return true;
+}
+
 function calcularTotalVentasCosto(datos) {
 	calcular_total_venta()
 }
+function seleccionarPrimerPlanVenta() {
+	const selector = document.getElementById("inpTSeleccCosto");
+	selector.selectedIndex = 0;
+	if (!selector.value) {
+		document.getElementById("inptCostoProductoVenta").value = "";
+		document.getElementById("inpTotalCostoVenta").value = "";
+		preciocostocredito = "";
+		ver_vetana_informativa("EL PRODUCTO NO TIENE UN PLAN DE CRÉDITO DISPONIBLE");
+		return;
+	}
+	seleccionarprecios(selector);
+}
+
 function seleccionarprecios(datos) {
 	if($("select[id=inpTSeleccCosto]").children(":selected").attr("name")!=undefined){
 	document.getElementById("inptCostoProductoVenta").value = datos.value
@@ -536,6 +567,7 @@ function limpiarCamposDetalleProducto() {
     document.getElementById('btnAbmVenta').style.display = "none";
     document.getElementById('btnAddDetallesaVenta').style.backgroundColor = "#b7b7b7";
     document.getElementById('btnSolicitarDescuento').style.backgroundColor = "#b7b7b7";
+    document.getElementById('btnSolicitarDescuento').style.display = "none";
 
     idFkProducto = "";
 }
@@ -641,11 +673,19 @@ function anhadirProductoEnDetalleVenta() {
         return mostrarMensajeError("EL CLIENTE NO ESTÁ AUTORIZADO PARA VENTAS A CRÉDITO");
     }
 
-    document.getElementById('inptSeleccTipoVenta').disabled = true;
+    const campoCantidad = document.getElementById('inptCantProductoVenta');
+    if (!esCantidadVentaValida(campoCantidad.value)) {
+        campoCantidad.value = '';
+        document.getElementById('inpTotalCostoVenta').value = '';
+        return mostrarMensajeError("La cantidad debe ser un entero mayor que cero.");
+    }
+
+    if (!idFkProducto) return mostrarMensajeError("FALTO SELECCIONAR UN PRODUCTO");
+    if (!calcular_total_venta()) return mostrarMensajeError("REVISÁ EL PRECIO Y EL DESCUENTO DEL PRODUCTO");
 
     const codProducto = document.getElementById('inptCodProductoVenta').value;
     const nombreProducto = document.getElementById('inptProductoVenta').value;
-    const cantidad = parseFloat(document.getElementById('inptCantProductoVenta').value);
+    const cantidad = Number(campoCantidad.value);
     const total = document.getElementById('inpTotalCostoVenta').value;
     const precioUnitario = document.getElementById('inptCostoProductoVenta').value;
     const comision = document.getElementById('inptComisionVenta').value;
@@ -654,17 +694,12 @@ function anhadirProductoEnDetalleVenta() {
 
     const cuotaNro = obtenerAtributoSelectCosto("id");
 	
-	validarPrecioProducto(precioUnitario, precioMinimoProducto, tipoVenta);
-	
-	
-    if (!cantidad || cantidad <= 0) return mostrarMensajeError("FAVOR AGREGAR CANTIDAD");
-    if (idFkProducto === "") return mostrarMensajeError("FALTO SELECCIONAR UN PRODUCTO");
-
     const resultadoStock = Number(StockVenta) - cantidad;
     if (accesosuser?.["STOCK0"]?.["accion"] !== "SI" && resultadoStock < 0) {
         return mostrarMensajeError("NO PUEDES VENDER PRODUCTOS CON STOCK MENOR A 0");
     }
 
+    document.getElementById('inptSeleccTipoVenta').disabled = true;
     detallesProducto = detallesProducto.replace(/\n/g, "<br>");
 
     const nroid = Math.floor(Math.random() * 1000) + 1;
@@ -690,36 +725,6 @@ function anhadirProductoEnDetalleVenta() {
 
     limpiarCamposDetalleProducto();
 }
-
-
-
-
-function validarPrecioProducto(precioUnitario, precioMinimoProducto, tipoVenta) {
-    // Convertir a número después de limpiar
-    const precioMinimo = Number(QuitarSeparadorMilValor(precioMinimoProducto));
-    const precioUnitarioControl = Number(QuitarSeparadorMilValor(precioUnitario));
-
-    // Validar conversiones
-    // if (isNaN(precioMinimo) || isNaN(precioUnitarioControl)) {
-        // mostrarMensajeError("Error: precios inválidos");
-        // return false;
-    // }
-
-    // Verificación solo para CONTADO
-    // if (tipoVenta === "CONTADO") {
-        // if (precioUnitarioControl < precioMinimo) {
-            // mostrarMensajeError("FAVOR AGREGAR UN PRECIO VÁLIDO");
-            // document.getElementById("inpPrecioProductoVenta").focus();
-            // return false;
-        // }
-    // }
-
-    return true; // si pasó todo
-}
-
-
-
-
 
 
 
@@ -872,6 +877,7 @@ controlDetalle=1;
 		return false;
 	}
 	if(controlDetalle=="1"){
+		if (!prepararDetallesVenta()) return false;
 		
 		document.getElementById("inptEntregaConfCredito").value = document.getElementById("inptEntregaVenta").value
 		var Entrega = document.getElementById("inptEntregaVenta").value
@@ -881,14 +887,12 @@ controlDetalle=1;
 		var totalDescuento = document.getElementById("inptTotalDescuento").value;
 		totalDescuento = QuitarSeparadorMilValor(totalDescuento)
 		var resultado = TotalVenta - Entrega - totalDescuento;
-		AutoCompletarCamposCuotas()
-		 
-	
-		if(Number(Entrega)>=Number(TotalVenta)){
+		if (resultado <= 0) {
 			ver_vetana_informativa("LO SIENTO LA ENTREGA TIENE UN VALOR SUPERIOR A LA VENTA")
 			return false;
 		}
 		document.getElementById("inptSaldoConfCredito").value = separadordemilesnumero(resultado)
+		AutoCompletarCamposCuotas()
 		verificarcamposdetallesventa()
 		
 	}
@@ -1018,10 +1022,6 @@ function VerificarCamposVentaContago(desde, omitirControlDeposito){
 		}
 	}
 	 
-	if(controlVenta=="2"){
-		return;
-	}
-	controlVenta="2";
 	var inptTotalPagado = document.getElementById('inptTotalPagado').value
 	if (inptTotalPagado > 0) {
 		ver_vetana_informativa("NO SE PUEDE AÑADIR DETALLE A LA VENTA POR QUE ESTE YA CUENTA CON UN PAGO")
@@ -1178,32 +1178,41 @@ controldetalle=controldetalle+1;
 
 
 
+function prepararDetallesVenta() {
+    const datos = new FormData();
+    const filas = document.querySelectorAll("tr[name=tdDetalleVentaOffline]");
+    for (const [indice, fila] of filas.entries()) {
+        const campo = id => fila.querySelector('td[id="' + id + '"]')?.textContent;
+        const cantidad = campo('td_datos_4');
+        const precio = campo('td_datos_3');
+        const descuento = campo('td_datos_9');
+        const subtotal = campo('td_datos_5');
+        const importes = calcularImportesVenta(cantidad, precio, descuento);
+        if (!importes || !subtotal || Number(QuitarSeparadorMilValor(subtotal)) !== importes.subtotal) {
+            ver_vetana_informativa("REVIS? CANTIDAD, PRECIO Y DESCUENTO DE " + campo('td_datos_1'));
+            return null;
+        }
+        const nro = indice + 1;
+        datos.append("cod_productoFK" + nro, campo('td_id_1'));
+        datos.append("cantidad_detalle" + nro, cantidad);
+        datos.append("precio_producto" + nro, precio);
+        datos.append("subtotal" + nro, subtotal);
+        datos.append("comision" + nro, campo('td_datos_7'));
+        datos.append("descuento" + nro, descuento);
+        datos.append("detalleproducto" + nro, campo('td_datos_6'));
+        datos.append("cod_combo" + nro, campo('td_datos_16') || "");
+    }
+    datos.append("totalRegistro", filas.length);
+    return datos;
+}
+
 function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comisioncobrador,cod_clienteFK,idGaranteFk,TipoVenta,cod_cobradorFK,idFkVendedor1, idFkVendedor2,cod_ventaFK, num_factura, cod_local, accion,tipo) {
+	if (controlVenta === "2") return;
+	const datos = prepararDetallesVenta();
+	if (!datos) return;
+	controlVenta = "2";
 	verCerrarEfectoCargando("1")
-	var datos = new FormData();
 	obtener_datos_user();
-	var control=1;
-	$("tr[name=tdDetalleVentaOffline]").each(function(i, elementohtml){	
-	var idproducto=$(elementohtml).children('td[id="td_id_1"]').html();
-    datos.append("cod_productoFK"+control, idproducto)	
-	var cantidad=$(elementohtml).children('td[id="td_datos_4"]').html();
-    datos.append("cantidad_detalle"+control, cantidad)
-	var precio=$(elementohtml).children('td[id="td_datos_3"]').html();
-    datos.append("precio_producto"+control, precio)	
-	var subotal=$(elementohtml).children('td[id="td_datos_5"]').html();
-    datos.append("subtotal"+control, subotal)	
-	var comision=$(elementohtml).children('td[id="td_datos_7"]').html();
-    datos.append("comision"+control, comision)	
-	var descuento=$(elementohtml).children('td[id="td_datos_9"]').html();
-    datos.append("descuento"+control, descuento)	
-	var detalleproducto=$(elementohtml).children('td[id="td_datos_6"]').html();
-    datos.append("detalleproducto"+control, detalleproducto)
-	
-	var cod_combo=$(elementohtml).children('td[id="td_datos_16"]').html();
-    datos.append("cod_combo"+control, cod_combo)
-	control=control+1;	
-	   });
-	control=control-1;	
 	datos.append("useru", userid)
 	datos.append("passu", passuser)
 	datos.append("navegador", navegador)
@@ -1223,7 +1232,6 @@ function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comis
 	datos.append("tipo_comprobante", tipo_comprobante)
 	datos.append("puntoexpedicion", puntoexpedicion)
 	datos.append("codSolicitudCreditoFK", codSolcirudFK)
-	datos.append("totalRegistro", control)
 	datos.append("caja", caja)
 	datos.append("tipo", tipo)
 	var OpAjax = $.ajax({
@@ -1237,21 +1245,26 @@ function abmdetalleventa(caja,puntoexpedicion,tipo_comprobante,fecha_venta,comis
         
 		
 		error: function (jqXHR, textstatus, errorThrowm) {
+			controlVenta = "1";
 			verCerrarEfectoCargando("")
 			manejadordeerroresjquery(jqXHR.status,textstatus,"abmventana")
 
 			return false;
 		},
 		success: function (responseText) {
+			controlVenta = "1";
 			verCerrarEfectoCargando("")
 			Respuesta = responseText;
 			console.log(Respuesta)
 			try {
 				var datos = $.parseJSON(Respuesta);
+				if (datos["1"] !== "exito" && datos.mensaje) {
+					ver_vetana_informativa(datos.mensaje);
+					return;
+				}
 				Respuesta = datos["1"];
 				 Respuesta=respuestaJqueryAjax(Respuesta)
 			   if (Respuesta == true) {
-				   controlVenta="1"
 				   codSolcirudFK=""
 									
 					idabmVenta = datos["3"]

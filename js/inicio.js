@@ -47,6 +47,7 @@ var paginacargando = "<center><br><br><img src='/GoodVentaElectroCasaMaric/icono
 
 
 				
+if (!obtener_datos_user()) return;
 buscar_datos_del_usuario();
  buscarabmZonaOption()
  buscarabmLocalOption()
@@ -346,11 +347,8 @@ function buscarabmLocalOption(){
 var cod_localFKUSer = '';
 //buscar datos del usuario
 function buscar_datos_del_usuario(){
-	obtener_datos_user();
+	if (!obtener_datos_user()) return;
 	verCerrarVentanaCargando("1")
-	document.cookie="user="+userid+";max-age=86400;path=/";
-               document.cookie="pass="+passuser+";max-age=86400;path=/";
-			 
 	 var datos = new FormData();
 			
 			 datos.append("user" , userid)
@@ -383,7 +381,8 @@ verCerrarVentanaCargando("2")
 			{
 		
 			
-				window.location="/GoodVentaElectroCasaMaric/app/login.html";
+				borrarSesionApp();
+                window.location="/GoodVentaElectroCasaMaric/app/login.html";
 						return false;
 					
 
@@ -395,6 +394,7 @@ verCerrarVentanaCargando("2")
 		
 		
          var nivel=datos["1"];  
+         guardarSesionApp(userid, passuser);
          var nombre=datos["2"];  
          var accesocliente=datos["3"];  
          var accesoproducto=datos["4"];  
@@ -5806,9 +5806,8 @@ CERRAR SESION
 */
 function cerrarSesion(){
 	 verCerrarVentanaCargando("1")	
-	document.cookie="user=;max-age=86400;path=/";
-    document.cookie="pass=;max-age=86400;path=/";
 	obtener_datos_user()
+	borrarSesionApp();
 	  var datos = new FormData();
 			 datos.append("useru" , userid)
 			 datos.append("passu" , passuser)
@@ -16403,7 +16402,7 @@ function BuscarSelecttipo_detalle_vehiculo() {
 	};
 	$.ajax({
 		data: datos,
-        url: "/GoodVentaElectroCasaMaric/php_system/ABMtipo_detalle_vehiculo.php",
+        url: "/GoodVentaElectroCasaMaric/php/ABMtipo_detalle_vehiculo.php",
 		type: "post",
 		 
 		
@@ -16462,7 +16461,7 @@ function buscardetallesexistenciaporlocal2(cod_producto) {
 	$.ajax({
 
 		data: datos,
-		url: "/GoodVentaElectroCasaMaric/php_system/abmproductos.php",
+		url: "/GoodVentaElectroCasaMaric/php/abmproductos.php",
 		type: "post",
 		
 		beforeSend: function () {
@@ -16508,7 +16507,7 @@ function buscarcomboproductocatalogo2(cod_comboFKproducto) {
 	$.ajax({
 
 		data: datos,
-		url: "/GoodVentaElectroCasaMaric/php_system/abmproductos.php",
+		url: "/GoodVentaElectroCasaMaric/php/buscarProducto.php",
 		type: "post",
 		 
 		
@@ -16556,7 +16555,7 @@ function buscardetalles_lista_precio(cod_producto) {
 	$.ajax({
 
 		data: datos,
-		url: "/GoodVentaElectroCasaMaric/php_system/abmGenerarPrecio.php",
+		url: "/GoodVentaElectroCasaMaric/php/abmproductos.php",
 		type: "post",
 		
 		beforeSend: function () {

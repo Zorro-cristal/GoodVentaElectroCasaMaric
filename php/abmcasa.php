@@ -1,4 +1,7 @@
 <?php
+use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
+require_once dirname(__DIR__) . '/php_system/codificacion.php';
+
 
 
 

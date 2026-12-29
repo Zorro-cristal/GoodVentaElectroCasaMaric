@@ -1,5 +1,4 @@
-// ABM DESCRIPCION ARCHIVOS PEDIDO P
-ROVEEDOR
+// ABM DESCRIPCION ARCHIVOS PEDIDO PROVEEDOR
 function verCerrarAbmNuevoDescripcionArchivoPedidoProveedor(){
 	
 	if(document.getElementById("divAbmNuevoDescripcionArchivoPedidoProveedor").style.display==""){

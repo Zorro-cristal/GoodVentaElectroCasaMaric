@@ -1,76 +1,35 @@
+var userid = "";
+var passuser = "";
+var navegador = "NoDefinido";
 
-var userid="1";
-var passuser="NDE4MQ++";
-var navegador="NoDefinido"
-function obtener_datos_user(){
-	
-	
-	
-	var usuario=buscar_este_cookie('user');
-		 var pass=buscar_este_cookie('pass');
-		
-		navegador=obtener_navegor_en_uso();
-	   if(usuario=="nll" || usuario=="null" || usuario=="invitado" || usuario=="" || usuario==undefined || usuario=="undefined"){
-	userid=buscar_datos_url_usuario('q');
-	passuser=buscar_datos_url_usuario('p');
-	
-	
-	if(userid==""){
-		 document.cookie="user=;max-age=86400;path=/";
-               document.cookie="pass=;max-age=86400;path=/";
-        window.location="/GoodVentaElectroCasaMaric/app/login.html";
-	}
-	if(passuser==""){
-			 document.cookie="user=;max-age=86400;path=/";
-               document.cookie="pass=;max-age=86400;path=/";
-		window.location="/GoodVentaElectroCasaMaric/app/login.html";
-	}
-			
-		 }else{
-			 userid=usuario;
-			 passuser=pass;
-			 
-		 }
-	
-	
+function guardarSesionApp(usuario, token) {
+    var opciones = ";max-age=86400;path=/GoodVentaElectroCasaMaric/;SameSite=Lax";
+    document.cookie = "casamaric_app_usuario=" + encodeURIComponent(usuario) + opciones;
+    document.cookie = "casamaric_app_sesion=" + encodeURIComponent(token) + opciones;
 }
 
+function borrarSesionApp() {
+    document.cookie = "casamaric_app_usuario=;max-age=0;path=/GoodVentaElectroCasaMaric/";
+    document.cookie = "casamaric_app_sesion=;max-age=0;path=/GoodVentaElectroCasaMaric/";
+}
 
-		function obtener_datos(datos)
-		{
-		
-   var loc = datos;
-   if (loc.indexOf('?')>0)
-   {
-   
-   var getstring = loc.split('?')[1];
-   var GET= getstring.split('&');
-   var get ={};
-  
-   for (var i =0, l = GET.length; i < l;i++)
-   {
-   var tmp = GET[i].split('=');
-   get[tmp[0]]= unescape(decodeURI(tmp[1]));
-   
-   }
-   return get;
-   }
-	}
-	function buscar_datos_url_usuario(datos){
-		
-		try{
-			valores = document.location.href;
-		 valores = obtener_datos(valores);
-		 var  datos=valores[datos];
-		 return datos; 
-		}catch(error){
-		return "";
-		}
-		 
-	}
-	
-	
- //buscar cookies
+function obtener_datos_user() {
+    var parametros = new URLSearchParams(window.location.search);
+    userid = buscar_este_cookie("casamaric_app_usuario");
+    passuser = buscar_este_cookie("casamaric_app_sesion");
+    if (!userid || !passuser) {
+        userid = parametros.get("q");
+        passuser = parametros.get("p");
+    }
+    navegador = obtener_navegor_en_uso();
+    if (!userid || !passuser) {
+        window.location.replace("/GoodVentaElectroCasaMaric/app/login.html");
+        return false;
+    }
+    return true;
+}
+
+//buscar cookies
 	 function buscar_este_cookie(name)
 	 {
 		 var nameEQ=name+"=";

@@ -1,4 +1,8 @@
 <?php
+use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
+use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
+require_once __DIR__ . '/codificacion.php';
+
 require_once __DIR__.'/cuotas_venta.php';
 require_once __DIR__.'/movimiento_stock_local.php';
 
@@ -6592,7 +6596,7 @@ function historialvistaventa($buscar, $filtro)
 	}
 
 	$sql = "Select puntoexpedicion,tipo_comprobante,idGaranteFk,fecha_venta,total_venta,cod_usuarioFK,cod_clienteFK,num_factura,cod_cobradorFK,TipoVenta,TipoPago,Vendedor1,Vendedor2 ,cod_venta,comision,cod_local,pago,
-	   (Select sum(Monto) from credito where cod_venta=vt.cod_venta and plazo='ENTREGA' ) as entrega,
+	   (SELECT COALESCE(SUM(Monto), 0) FROM credito WHERE cod_venta=vt.cod_venta AND plazo='ENTREGA') AS entrega,
 		 (Select nombre from vendedor where idvendedor=Vendedor1) as nombrevendedor1,
 		(Select nombre from vendedor where idvendedor=Vendedor2) as nombrevendedor2,
 		(Select nombre_persona from persona where cod_persona=cod_usuarioFK) as usuarionombre,

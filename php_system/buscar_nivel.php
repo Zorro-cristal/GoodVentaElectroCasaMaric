@@ -1,4 +1,7 @@
 <?php
+use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
+require_once __DIR__ . '/codificacion.php';
+
 
 function buscarnivel($user,$formulario,$accion)
 {

@@ -1,4 +1,8 @@
 <?php
+use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
+use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
+require_once dirname(__DIR__) . '/php_system/codificacion.php';
+
 require("conexion.php");
 include("classTable.php");
 $operacion = $_POST['funt'];/*Función para capturar datos enviados desde la función de AJAX desde el javascript*/
@@ -29,6 +33,12 @@ function ObtenerDatos($operacion)
  }
  
    if($operacion=="buscar_vista_productos_combo_catalogo"){
+    require_once __DIR__ . '/verificar_navegador.php';
+    if (verificar_navegador($_POST['useru'] ?? '', $_POST['navegador'] ?? '', $_POST['passu'] ?? '') !== 'ok') {
+        echo json_encode([1 => 'UI']);
+        exit;
+    }
+
 	  
 	$cod_comboFK=$_POST["cod_comboFK"];
  	$cod_comboFK=utf8_decode($cod_comboFK);
@@ -678,14 +688,15 @@ function buscar_vista_productos_combo_catalogo($cod_comboFK,$cod_localFK)
 		(SELECT codProveedor FROM producto WHERE cod_producto = cod_productoFK) as CodProveedor,
 		(SELECT descripcion FROM categoria WHERE cod_categoria = (SELECT cod_categoriaFK FROM producto WHERE cod_producto = cod_productoFK) LIMIT 1) as NombreCategoria,
 		cantidad,precio_descuento,
-		IFNULL((SELECT sum(entero) FROM stock_producto WHERE cod_stocklocalesFK = (SELECT idstocklocales FROM stocklocales sl WHERE sl.cod_productofk = cod_producto and sl.cod_localfk='$cod_localFK')),0) as stock_producto,
+		IFNULL((SELECT sum(entero) FROM stock_producto WHERE cod_stocklocalesFK = (SELECT idstocklocales FROM stocklocales sl WHERE sl.cod_productofk = dcp.cod_productoFK and sl.cod_localfk=?)),0) as stock_producto,
 		(SELECT descripcion FROM impuesto WHERE cod_Impuesto = (SELECT cod_ImpuestoFK FROM producto WHERE cod_producto = cod_productoFK) LIMIT 1) as NombreImpuesto
-		FROM detalle_combo_producto dcp WHERE cod_comboFK = '$cod_comboFK'";
+		FROM detalle_combo_producto dcp WHERE cod_comboFK = ?";
 
 /* echo $sql;
 exit; */
    
    $stmt = $mysqli->prepare($sql);
+   $stmt->bind_param('ss', $cod_localFK, $cod_comboFK);
 
 if ( ! $stmt->execute()) {
    echo "Error";
@@ -723,7 +734,7 @@ if ( ! $stmt->execute()) {
 			/*$promo = utf8_encode($valor['promo']); 
 			 $tipo_producto = utf8_encode($valor['tipo_producto']); */
 			  
-		$paginaprecios=buscardetallesprecios($cod_producto, $precio_producto,$comision);	
+		$paginaprecios=buscardetallesprecios($cod_producto, $precio_producto);
 			  
 		  	 // $styleName=CargarStyleTable($styleName);
 			 $pagina.="

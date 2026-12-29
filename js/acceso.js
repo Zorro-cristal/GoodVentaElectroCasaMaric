@@ -1,43 +1,12 @@
-/*Este archivo se utiliza en app.php*/
-window.onload=function()
-
-		{
-			
-		var usuario=buscar_este_cookie('user');
-		 var pass=buscar_este_cookie('pass');
-		
-		
-	   if(usuario=="nll" || usuario=="null" || usuario=="invitado" || usuario=="" || usuario==undefined || usuario=="undefined"){
-	window.location="/GoodVentaElectroCasaMaric/app/login.html";
-			
-		 }
-
-		 	entrar_al_sistema(usuario,pass)
-	
-			
-				
-		       
-			   
-			   
-			
-		}
-		
-		 //buscar cookies
-	 function buscar_este_cookie(name)
-	 {
-		 var nameEQ=name+"=";
-		 var ca= document.cookie.split(";");
-		 for(var i=0;i<ca.length;i++)
-		 {
-			 var c =ca[i];
-			 while(c.charAt(0)==' ')c=c.substring(1,c.length);
-			 if(c.indexOf(nameEQ)==0){
-				 return decodeURIComponent (c.substring(nameEQ.length,c.length));
-			 }
-		 }
-		 return "invitado";
-	 }
-	 
+window.onload = function () {
+    var usuario = buscar_este_cookie("casamaric_app_usuario");
+    var token = buscar_este_cookie("casamaric_app_sesion");
+    if (!usuario || !token) {
+        window.location.replace("/GoodVentaElectroCasaMaric/app/login.html");
+        return;
+    }
+    entrar_al_sistema(usuario, token);
+};
 
 function entrar_al_sistema(datos1,datos2){
 	var navegador= obtener_navegor_en_uso();
@@ -55,7 +24,7 @@ function entrar_al_sistema(datos1,datos2){
 			contentType: false,
 			processData: false,
 				error: function(jqXHR, textstatus, errorThrowm){
-					 alertmensaje("ERROR DE CONECCIÓN")
+					 ver_vetana_informativa("ERROR DE CONECCIÓN")
 	ver_cerrar_ventana_cargando(2);
 					 return false;
 			},
@@ -71,8 +40,7 @@ function entrar_al_sistema(datos1,datos2){
 		 if (Respuesta=="UI")
 			{
 		
-			document.cookie="user=;max-age=86400;path=/";
-               document.cookie="pass=;max-age=86400;path=/";
+			borrarSesionApp();
 				 window.location="/GoodVentaElectroCasaMaric/app/login.html";
 						return false;
 					
@@ -84,7 +52,7 @@ function entrar_al_sistema(datos1,datos2){
 			{
 		
 		
-       window.location="/GoodVentaElectroCasaMaric/app/inicio.html?p="+datos2+"&q="+datos1;
+       window.location.replace("/GoodVentaElectroCasaMaric/app/inicio.html");
 					
 
 
@@ -93,7 +61,7 @@ function entrar_al_sistema(datos1,datos2){
 			{
 			
 	
-					 alertmensaje("LO SENTIMOS HA OCURRIDO UN ERROR")
+					 ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR")
 
 
 			}
@@ -102,7 +70,7 @@ function entrar_al_sistema(datos1,datos2){
 		 
 			 }catch(error){
 					
-					alertmensaje("LO SENTIMOS HA OCURRIDO UN ERROR")
+					ver_vetana_informativa("LO SENTIMOS HA OCURRIDO UN ERROR")
 					
 				}
 		 
@@ -114,35 +82,7 @@ function entrar_al_sistema(datos1,datos2){
 	
 }
 
- /*Obtener navegador en uso*/
-	 function obtener_navegor_en_uso()
-	 {
-	 	var navegador =navigator.userAgent;
-		var na ;
-		if((na=navegador.indexOf('MSIE'))!==-1)
-		{
-		  navegador = "explorer";
-		}else{
-		if((na=navegador.indexOf('OPERA'))!==-1)
-		{
-		  navegador = "opera";
-		}else{
-		if((na=navegador.indexOf('Chrome'))!==-1)
-		{
-		  navegador = "chrome";
-		}else{
-		if((na=navegador.indexOf('Firefox'))!==-1)
-		{
-		  navegador = "Firefox";
-		}else{
-		navegador ="otros";
-		}
-	       }
-		   }
-		   }
-		return navegador ;   
-	 }
-	 var imgCargandoA="<img src='/GoodVentaElectroCasaMaric/iconos/cargando.gif' style='width:30px' />"
+var imgCargandoA="<img src='/GoodVentaElectroCasaMaric/iconos/cargando.gif' style='width:30px' />"
 	 function ver_cerrar_ventana_cargando(d){
 	if(d=="1"){
 		 

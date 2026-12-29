@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/flujo_datos_cliente.css?x=20260724v18" />
 <link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/adjuntos_clientes_profesional.css?x=20260724vistaprevia1" />
 <link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/formularios_glass_ios.css?x=20260723geolocalizacion3" />
-<link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/venta_profesional.css?x=20261026cantidadcentrada1" />
+<link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/venta_profesional.css?x=20261229descuentofila1" />
 <link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/compra_profesional.css?x=20260722modalescompra1" />
 <link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/accesos_usuarios_asiscap.css?x=20260721v1" />
 <link rel="stylesheet" href="/GoodVentaElectroCasaMaric/css_system/usuarios_perfil.css?x=20260724v9" />
@@ -81,12 +81,12 @@
 <script src="/GoodVentaElectroCasaMaric/js_system/abm.js?x=20261121ticket58"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/barras_progreso_modernas.js?x=20260724v1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/datosUsuario.js"></script>
-<script src="/GoodVentaElectroCasaMaric/js_system/inicio.js?x=20260725buscadormoderno1"></script>
+<script src="/GoodVentaElectroCasaMaric/js_system/inicio.js?x=20261229controlversion1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_listado_core.js?x=20260721columnas3"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_usuarios.js?x=20260724confirmarpermisos1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_proveedor.js?x=20260721arrays1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_darbaja.js?x=20260720v1"></script>
-<script src="/GoodVentaElectroCasaMaric/js_system/abm_producto.js?x=20261024columnascentradas1"></script>
+<script src="/GoodVentaElectroCasaMaric/js_system/abm_producto.js?x=20261229rebaja1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_categoria.js?x=20260720v1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_marca.js?x=20260720v1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_precios_categoria.js?x=20260720v1"></script>
@@ -102,7 +102,7 @@
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_casa.js?x=20260902empresa1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_clientes.js?x=20260819modalborradorclientesalir1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_imagenes_cliente.js?x=20260723ubicacionfrente1"></script>
-<script src="/GoodVentaElectroCasaMaric/js_system/abm_nueva_venta.js?x=20261217ajustestock1"></script>
+<script src="/GoodVentaElectroCasaMaric/js_system/abm_nueva_venta.js?x=20261229rebaja1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_sueldos.js?x=20260720v1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_gasto.js?x=20260807busquedagastoindependiente1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_descripcion_arreglo_ingreso.js?x=20260720v1"></script>
@@ -120,9 +120,9 @@
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_tipo_pago.js?x=20260807busquedauditoriaproducto1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_descripcion_estado_informe_cumpleanos.js?x=20261030estadopagoparcial1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_migrar_caja.js?x=20260720v1"></script>
-<script src="/GoodVentaElectroCasaMaric/js_system/abm_solicitud.js?x=20260828solicitudventa1"></script>
+<script src="/GoodVentaElectroCasaMaric/js_system/abm_solicitud.js?x=20261229rebaja1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/solicitud_credito_productos_modal.js?x=20260721v2"></script>
-<script src="/GoodVentaElectroCasaMaric/js_system/abm_solicitud_descuento.js?x=20260901movstock1"></script>
+<script src="/GoodVentaElectroCasaMaric/js_system/abm_solicitud_descuento.js?x=20261229rebaja1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_agenda.js?x=20260731modalinteres1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_banco.js?x=20260720v1"></script>
 <script src="/GoodVentaElectroCasaMaric/js_system/abm_mora_cliente.js?x=20261217ajustestock2"></script>
@@ -19553,11 +19553,11 @@ Seleccionar un Producto</p>
 </td>
 <td style='width:1%;'>
 <p class='pTituloC'>Cant.</p>
-<input class='inputText' type='text' placeholder='0' id='inptCantProductoVenta' style='width:60px' onkeyup='calcular_total_venta()' />
+<input class='inputText' type='text' placeholder='0' id='inptCantProductoVenta' style='width:60px' inputmode='numeric' pattern='[0-9]+' title='Cantidad entera mayor que cero' oninput='validarCantidadVenta(this)' />
 </td>
 <td style='width:7%;'>
 <p class='pTituloC'>Precio</p>
-<input class='inputText' type='text' placeholder='0' id='inptCostoProductoVenta' style='width:100px' oninput='formatearMiles(this); controldecostoventa(this);'   />
+<input class='inputTextDisable' type='text' placeholder='0' id='inptCostoProductoVenta' style='width:100px' disabled />
 <select class="inputSelect" id="inpTSeleccCosto" style='width:18px;margin-left: -4px;' onchange='seleccionarprecios(this)'></select>
  
 </td>
@@ -19578,7 +19578,7 @@ Seleccionar un Producto</p>
 <p class='pTituloC'>Total Costo</p>
 <input class='inputTextDisable' type='text' placeholder='0 Gs' id='inpTotalCostoVenta' style='width:115px' disabled />
 <input id='btnAddDetallesaVenta' type='button' value='Agregar' class='btn4' onclick='anhadirProductoEnDetalleVenta()' style='background-color: #b7b7b7;width:50px'>
-<input id='btnSolicitarDescuento' type='button' value='DESC.' class='btn4' onclick='verCerrarDescuento()' style='background-color: #b7b7b7;width:50px;display:none'>
+<input id='btnSolicitarDescuento' type='button' value='Desc.' class='btn4' title='Solicitar descuento' aria-label='Solicitar descuento' onclick='verCerrarDescuento()' style='width:64px;display:none'>
 
 <input id='btnListaDescuento' type='button' value='Lista Desc.' class='btn4' onclick='vercerrarvistaSolicitudDescuento("1","")' style='background-color: #f55424;width:80px;display:none'>
 
@@ -19593,25 +19593,13 @@ Seleccionar un Producto</p>
 <table class="tableCabeceraRegistro venta-detalle-cabecera">
 <tbody>
 <tr>
-<td class="td_registro" style="width:10%;text-align: left;">
-CODIGO
-</td>
-<td class="td_registro" style="width:45%;text-align: left;">
-PRODUCTO
-</td>
-<td class="td_registro" style="width:15%;text-align: left;">
-COSTO
-</td>
-<td class="td_registro" style="width:10%;text-align: left;">
-CANT.
-</td>
-<td class="td_registro" style="width:18%;text-align: left;">
-TOTAL
-</td>
-<td class="td_registro" style="width:2%;text-align: left;">
- 
-</td>
- 
+<td class="td_registro">CODIGO</td>
+<td class="td_registro">PRODUCTO</td>
+<td class="td_registro">COSTO</td>
+<td class="td_registro">CANT.</td>
+<td class="td_registro">DESCUENTO</td>
+<td class="td_registro">TOTAL</td>
+<td class="td_registro"></td>
 </tr>
 </tbody>
 </table>
@@ -20858,7 +20846,7 @@ style='width:130px' />
 <table style='width:100%'>
 <tr>
 <td style='width:100%'>
-<p class='pTituloC' >Precio Producto :</p>
+<p class='pTituloC' >Precio unitario original</p>
 <input class='inputTextDisable' disabled type='text' 
 id='inptPrecioproductoDetalleDescuento' 
 style='width:130px' />
@@ -20870,7 +20858,7 @@ style='width:130px' />
 <table style='width:100%'>
 <tr>
 <td style='width:100%'>
-<p class='pTituloC' >Precio Solicitado:</p>
+<p class='pTituloC' >Precio unitario solicitado</p>
 <input class='inputText'  onkeyup="separadordemiles(this)" type='text'
 id='inptPrecioDetalleDescuento' 
 style='width:150px' />

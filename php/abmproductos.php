@@ -1,4 +1,8 @@
 <?php
+use function CasaMaric\Codificacion\aLatin1 as utf8_decode;
+use function CasaMaric\Codificacion\aUtf8 as utf8_encode;
+require_once dirname(__DIR__) . '/php_system/codificacion.php';
+
 require("conexion.php");
 include("verificar_navegador.php");
 include('quitarseparadormiles.php');
@@ -18,6 +22,11 @@ if($resp!="ok"){
 $informacion =array("1" => "UI");
 echo json_encode($informacion);	
 exit;
+}
+if ($operacion === 'buscarListaDetallePrecioProductos') {
+    require_once __DIR__ . '/classTable.php';
+    require_once dirname(__DIR__) . '/php_system/precios_catalogo.php';
+    buscarListaDetallePrecioProductos($_POST['cod_producto'], $_POST['cod_localFK'], false);
 }
 //CONTROL DE ACCESO
 
